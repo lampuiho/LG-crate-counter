@@ -1,0 +1,58 @@
+// Turns an analysis from draws.js into what the page shows: coloured log lines, the pips in the
+// box, and the notes under the log.
+import { CYCLE, mod } from './draws.js';
+
+function charClass(ch, k, a) {
+  const c = a.cycles.get(a.startOf(k));
+  let cls = ch === '*' ? 'c-s' : 'c-' + ch;
+  if (ch === 'w' && c.res) cls = 'c-' + c.res + ' inf';
+  if (mod(k - a.S, CYCLE) === 0) cls += ' cs';
+  if (c.errors.length) {
+    if (c.errors.some((e) => e.kinds.includes(ch))) cls += ' err';
+    else if (c.errors.some((e) => !e.kinds)) cls += ' errc';
+  }
+  return cls;
+}
+
+export function buildLines(seq, a) {
+  const rows = Math.max(1, Math.ceil(seq.length / 10));
+  const lines = [];
+  for (let i = 0; i < rows; i++) {
+    let html = '';
+    for (let j = i * 10; j < Math.min(seq.length, i * 10 + 10); j++) {
+      html += `<span class="${charClass(seq[j], a.first + j + 1, a)}">${seq[j]}</span>`;
+    }
+    const at = a.first + i * 10;
+    const sec = i > 0 && at % 100 === 0;
+    lines.push({ i, sec, label: i === 0 || at % 100 === 0 ? String(at) : '', html });
+  }
+  return lines;
+}
+
+export function buildPips(cur) {
+  const kinds = [];
+  const push = (k, n) => { for (let i = 0; i < n; i++) kinds.push(k); };
+  const sure = cur.g[0] + cur.p[0] + cur.t[0] + cur.b[0];
+  push('g', cur.g[0]);
+  push('p', cur.p[0]);
+  push('t', cur.t[0]);
+  push(cur.unknown ? 'q' : 'u', Math.max(0, cur.left - sure));
+  push('b', cur.b[0]);
+  while (kinds.length < CYCLE) kinds.push('x');
+  return kinds.slice(0, CYCLE);
+}
+
+export function buildNotes(a) {
+  const notes = [];
+  const sorted = [...a.cycles.values()].sort((x, y) => y.cs - x.cs);
+  for (const c of sorted) {
+    const span = `${Math.max(1, c.cs)}–${c.ce}`;
+    if (c.errors.length) {
+      notes.push({ key: c.cs + 'e', err: true, text: `Draws ${span}: ${c.errors.map((e) => e.text).join('; ')}.` });
+    } else if (c.complete && c.w && !c.res && c.lo === c.hi) {
+      notes.push({ key: c.cs + 'w', err: false, text: `Draws ${span}: ${c.lo} of the ${c.w} w’s are turquoise, but the counts can’t say which.` });
+    }
+    if (notes.length >= 6) break;
+  }
+  return notes;
+}
