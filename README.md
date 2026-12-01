@@ -15,12 +15,15 @@ No build step: GitHub Pages serves the files as they are.
 | `js/store.js` | Saving the log in the browser (`localStorage`) |
 | `js/sync.js` | Keeps the browser's log and the Drive file in step |
 | `js/drive.js` | Google sign-in and the Google Drive API calls |
-| `js/config.js` | Google client ID and Drive file name |
+| `js/config.js` | Settings; reads the Google client ID from `js/env.js` |
+| `js/env.js` | The Google client ID. **Not in git**: the deploy writes it (see below) |
+| `.github/workflows/pages.yml` | Publishes the site to GitHub Pages |
 
 ## Deploy on GitHub Pages
 
-Settings → Pages → Build and deployment → Source: **Deploy from a branch**, branch `main`, folder `/ (root)`.
-The site is then at `https://lampuiho.github.io/LG-crate-counter/`.
+Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+Every push to `main` then runs the **Deploy to GitHub Pages** workflow, which publishes `index.html`, `css/` and `js/`
+to `https://lampuiho.github.io/LG-crate-counter/`.
 
 ## Run locally
 
@@ -31,10 +34,15 @@ python -m http.server 8000
 ```
 
 then open http://localhost:8000.
+For Drive sync locally, create `js/env.js` (git ignores it) and add `http://localhost:8000` to the client's origins (step 4 below):
+
+```js
+export const GOOGLE_CLIENT_ID = 'YOUR-ID.apps.googleusercontent.com';
+```
 
 ## Google Drive sync
 
-Without setup the page works as before and saves the log in the browser only.
+Without setup the page works as before and saves the log in the browser only (forks included).
 To turn on Drive sync, create a Google OAuth client ID once (free):
 
 1. In the [Google Cloud console](https://console.cloud.google.com/), create a project (any name).
@@ -45,9 +53,14 @@ To turn on Drive sync, create a Google OAuth client ID once (free):
    which Google classes as non-sensitive, so publishing doesn't need Google's verification.
 4. **Clients → Create client**: type **Web application**. Under **Authorized JavaScript origins** add
    `https://lampuiho.github.io`, and `http://localhost:8000` if you want to test locally.
-   No redirect URIs are needed.
-5. Copy the client ID (ends in `.apps.googleusercontent.com`) into `GOOGLE_CLIENT_ID` in `js/config.js`,
-   then commit and push. The client ID isn't a secret; it only works on the origins you listed.
+   No redirect URIs are needed. If Google offers a JSON file with a client secret, you don't need it:
+   the site never uses the secret. Don't commit that file (`.gitignore` already skips `client_secret*.json`).
+5. In this repository: Settings → Secrets and variables → Actions → **New repository secret**,
+   name `GOOGLE_CLIENT_ID`, value the client ID (ends in `.apps.googleusercontent.com`).
+   Then run the deploy again: Actions → **Deploy to GitHub Pages** → **Run workflow**.
+
+The client ID stays out of the repository, but it is in the published `js/env.js`, as it must be for the
+browser to sign in. That's how Google's browser sign-in works: the ID only works from the origins you listed.
 
 ### How it behaves
 

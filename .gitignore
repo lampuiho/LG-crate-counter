@@ -1,0 +1,8 @@
+# OAuth client files downloaded from Google Cloud. They hold a client secret this site never uses.
+client_secret*.json
+
+# Per-deployment settings (Google client ID). Written by the Pages workflow; create it yourself to test locally.
+js/env.js
+
+# Built site from the Pages workflow
+_site/
