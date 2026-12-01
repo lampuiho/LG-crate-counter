@@ -15,6 +15,7 @@
   --err: #cc2f36;
   --err-bg: rgba(204, 47, 54, .18);
   --select: rgba(8, 151, 141, .22);
+  --cs-bg: rgba(24, 32, 42, .14);
   --lh: 34px;
   --pad: 10px;
   color-scheme: light;
@@ -40,6 +41,7 @@
     --err: #ff6b6b;
     --err-bg: rgba(255, 107, 107, .2);
     --select: rgba(64, 224, 208, .25);
+    --cs-bg: rgba(230, 235, 241, .18);
     color-scheme: dark;
   }
 }
@@ -60,6 +62,7 @@
   --err: #ff6b6b;
   --err-bg: rgba(255, 107, 107, .2);
   --select: rgba(64, 224, 208, .25);
+  --cs-bg: rgba(230, 235, 241, .18);
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: inherit; }
@@ -197,7 +200,8 @@ h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
   display: flex;
   background: var(--surface);
   border-radius: 16px;
-  max-height: 46vh;
+  --log-max: calc(15 * var(--lh) + 2 * var(--pad)); /* at most 15 lines tall */
+  max-height: min(46vh, var(--log-max));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -250,7 +254,9 @@ h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
 .c-w { color: var(--ball-w); text-decoration: underline dashed; text-underline-offset: 5px; }
 .c-s { color: var(--ball-w); }
 .inf { text-decoration: underline dotted; text-underline-offset: 5px; }
-.cs { box-shadow: inset 2px 0 0 var(--muted); }
+/* First draw of a cycle. The padding and negative margin cancel out, so the letter stays lined up
+   with the textarea, and centre the highlight on the letter rather than on letter + spacing. */
+.cs { background: var(--cs-bg); border-radius: 4px; margin-left: -.32em; padding-left: .32em; }
 .err { background: var(--err-bg); border-radius: 3px; }
 .errc { text-decoration: underline wavy var(--err); text-underline-offset: 5px; }
 
@@ -303,6 +309,6 @@ h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
 @media (min-width: 860px) {
   .app { grid-template-columns: 360px minmax(0, 440px); justify-content: center; align-items: start; padding: 32px 24px 40px; gap: 32px; }
   .side { position: sticky; top: 24px; }
-  .logwrap { max-height: calc(100vh - 210px); }
+  .logwrap { max-height: min(calc(100vh - 210px), var(--log-max)); }
 }
 @media (prefers-reduced-motion: reduce) { .key { transition: none; } }

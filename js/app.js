@@ -47,6 +47,8 @@ createApp({
     const pips = computed(() => buildPips(cur.value));
     const notes = computed(() => buildNotes(analysis.value));
     const cycleLabel = computed(() => `${Math.max(1, cur.value.cs)}–${cur.value.ce}`);
+    // Counts the draws before the text box too.
+    const madeText = computed(() => `${draws(state.first + state.seq.length)} made in total.`);
 
     const goldText = computed(() => {
       const c = cur.value;
@@ -159,7 +161,7 @@ createApp({
     });
 
     return {
-      state, ta, scroller, cur, formatted, lines, pips, notes, cycleLabel, goldText, range,
+      state, ta, scroller, cur, formatted, lines, pips, notes, cycleLabel, madeText, goldText, range,
       firstInput, firstBad, applyFirst, startInput, applyStart, add, undo, onInput,
       drive, syncText, driveText,
       driveConnect: sync.connect,

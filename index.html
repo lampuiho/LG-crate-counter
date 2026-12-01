@@ -62,7 +62,7 @@
       <label>Cycle starts at draw
         <input type="number" inputmode="numeric" min="1" step="1" v-model="startInput" @change="applyStart" @keydown.enter="applyStart">
       </label>
-      <p class="sub" :class="{ bad: firstBad }">{{ firstBad ? 'The text box start must be a multiple of 10.' : `First letter is draw ${state.first + 1}. Next is draw ${state.first + state.seq.length + 1}.` }}</p>
+      <p class="sub" :class="{ bad: firstBad }">{{ firstBad ? 'The text box start must be a multiple of 10.' : `First letter is draw ${state.first + 1}. ${madeText}` }}</p>
     </div>
 
     <div class="logwrap" ref="scroller">
@@ -82,7 +82,7 @@
     <ul class="notes" v-if="notes.length">
       <li v-for="n in notes" :key="n.key" :class="{ e: n.err }">{{ n.text }}</li>
     </ul>
-    <p class="legend">Edit the log to fix mistakes. Type <b>w</b> for a draw you’re unsure was turquoise or blue; it takes the right colour once the cycle’s counts settle it. Type <b>*</b> for a draw you didn’t see at all, for example to fill the start of a cycle. A short bar marks the first draw of each cycle.</p>
+    <p class="legend">Edit the log to fix mistakes. Type <b>w</b> for a draw you’re unsure was turquoise or blue; it takes the right colour once the cycle’s counts settle it. Type <b>*</b> for a draw you didn’t see at all, for example to fill the start of a cycle. The first draw of each cycle is highlighted.</p>
 
     <section v-if="drive.enabled" id="drive" class="drive" aria-live="polite">
       <div>
