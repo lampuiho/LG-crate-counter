@@ -26,15 +26,28 @@
       <div class="pips" aria-hidden="true">
         <span v-for="(kind, i) in pips" :key="i" class="pip" :class="kind"></span>
       </div>
-      <div class="count">
+      <div v-if="known" class="count">
         <div class="big">{{ cur.left }}</div>
         <div class="big-label">{{ cur.left === 1 ? 'ball left' : 'balls left' }} in draws {{ cycleLabel }}</div>
         <div class="gold-line" :class="cur.goldState">{{ goldText }}</div>
         <p v-if="cur.errors.length" class="warn">This cycle doesn’t add up. See the note under the log.</p>
       </div>
+      <div v-else class="count">
+        <div class="big">{{ tracker.count }}</div>
+        <div class="big-label">{{ tracker.count === 1 ? 'place the cycle can start' : 'places the cycle can start' }}</div>
+        <p v-if="!tracker.count" class="warn">No cycle start fits these draws. Check the log for mistakes.</p>
+        <template v-else-if="tracker.picks">
+          <div class="gold-line">{{ picksText }}</div>
+          <div class="picks">
+            <button v-for="d in tracker.picks" :key="d" class="pick" @click="pickStart(d)" :aria-label="`Cycle starts at draw ${d}`">{{ d }}</button>
+          </div>
+          <p class="hint">{{ tracker.count === 1 ? 'Highlighted in the log. Tap it to use it.' : 'Highlighted in the log. Log more to settle it, or tap one to use it.' }}</p>
+        </template>
+        <p v-else class="hint">{{ state.seq.length ? 'Log more draws to narrow it down.' : 'Log draws and the page works out where the cycle starts.' }}</p>
+      </div>
     </section>
 
-    <dl class="facts">
+    <dl v-if="known" class="facts">
       <div><dt>Points left</dt><dd>{{ range(cur.points) }}</dd></div>
       <div><dt>Next is gold</dt><dd>{{ cur.goldState === 'out' ? 'No' : '1 in ' + cur.goldOdds }}</dd></div>
       <div><dt>Refill after</dt><dd>draw {{ cur.ce }}</dd></div>
@@ -60,9 +73,10 @@
         <input type="number" inputmode="numeric" min="0" step="10" v-model="firstInput" @change="applyFirst" @keydown.enter="applyFirst">
       </label>
       <label>Cycle starts at draw
-        <input type="number" inputmode="numeric" min="1" step="1" v-model="startInput" @change="applyStart" @keydown.enter="applyStart">
+        <input type="number" inputmode="numeric" min="1" step="1" placeholder="Unknown" v-model="startInput" @change="applyStart" @keydown.enter="applyStart">
       </label>
       <p class="sub" :class="{ bad: firstBad }">{{ firstBad ? 'The text box start must be a multiple of 10.' : `First letter is draw ${state.first + 1}. ${madeText}` }}</p>
+      <p v-if="startNote" class="sub" :class="{ bad: startNote.bad }">{{ startNote.text }}</p>
     </div>
 
     <div class="logwrap" ref="scroller">
@@ -82,7 +96,8 @@
     <ul class="notes" v-if="notes.length">
       <li v-for="n in notes" :key="n.key" :class="{ e: n.err }">{{ n.text }}</li>
     </ul>
-    <p class="legend">Edit the log to fix mistakes. Type <b>w</b> for a draw you’re unsure was turquoise or blue; it takes the right colour once the cycle’s counts settle it. Type <b>*</b> for a draw you didn’t see at all, for example to fill the start of a cycle. The first draw of each cycle is highlighted.</p>
+    <p class="legend">Edit the log to fix mistakes. Type <b>w</b> for a draw you’re unsure was turquoise or blue; it takes the right colour once the cycle’s counts settle it. Type <b>*</b> for a draw you didn’t see at all, for example to fill the start of a cycle. The first draw of each cycle is highlighted.
+      Don’t know where the cycle starts? Leave it empty: the box counts the places it could start, and once fewer than 6 are left side by side they’re highlighted in the log.</p>
 
     <section v-if="drive.enabled" id="drive" class="drive" aria-live="polite">
       <div>

@@ -1,28 +1,42 @@
-// Turns an analysis from draws.js into what the page shows: coloured log lines, the pips in the
-// box, and the notes under the log.
+// Turns an analysis from draws.js, or the cycle-start search from tracker.js, into what the page
+// shows: coloured log lines, the pips in the box, and the notes under the log.
 import { CYCLE, mod } from './draws.js';
 
-function charClass(ch, k, a) {
-  const c = a.cycles.get(a.startOf(k));
-  let cls = ch === '*' ? 'c-s' : 'c-' + ch;
-  if (ch === 'w' && c.res) cls = 'c-' + c.res + ' inf';
-  if (mod(k - a.S, CYCLE) === 0) cls += ' cs';
-  if (c.errors.length) {
-    if (c.errors.some((e) => e.kinds.includes(ch))) cls += ' err';
-    else if (c.errors.some((e) => !e.kinds)) cls += ' errc';
-  }
-  return cls;
+const colour = (ch) => (ch === '*' ? 'c-s' : 'c-' + ch);
+
+// Letter classes while the cycle start is known: colour, first draw of each cycle, w's the counts
+// settle, and cycles that don't add up.
+export function cycleClasses(a) {
+  return (ch, k) => {
+    const c = a.cycles.get(a.startOf(k));
+    let cls = colour(ch);
+    if (ch === 'w' && c.res) cls = 'c-' + c.res + ' inf';
+    if (mod(k - a.S, CYCLE) === 0) cls += ' cs';
+    if (c.errors.length) {
+      if (c.errors.some((e) => e.kinds.includes(ch))) cls += ' err';
+      else if (c.errors.some((e) => !e.kinds)) cls += ' errc';
+    }
+    return cls;
+  };
 }
 
-export function buildLines(seq, a) {
+// Letter classes while the cycle start is unknown: once only a few starts are left, the draws that
+// could start a cycle are highlighted.
+export function trackClasses(tr) {
+  return (ch, k) => (tr.picks && tr.possible[mod(k - 1, CYCLE)] ? colour(ch) + ' cand' : colour(ch));
+}
+
+// first = the draw number just before the log's first letter; classOf(letter, draw number) is one
+// of the two above.
+export function buildLines(seq, first, classOf) {
   const rows = Math.max(1, Math.ceil(seq.length / 10));
   const lines = [];
   for (let i = 0; i < rows; i++) {
     let html = '';
     for (let j = i * 10; j < Math.min(seq.length, i * 10 + 10); j++) {
-      html += `<span class="${charClass(seq[j], a.first + j + 1, a)}">${seq[j]}</span>`;
+      html += `<span class="${classOf(seq[j], first + j + 1)}">${seq[j]}</span>`;
     }
-    const at = a.first + i * 10;
+    const at = first + i * 10;
     const sec = i > 0 && at % 100 === 0;
     lines.push({ i, sec, label: i === 0 || at % 100 === 0 ? String(at) : '', html });
   }
@@ -40,6 +54,11 @@ export function buildPips(cur) {
   push('b', cur.b[0]);
   while (kinds.length < CYCLE) kinds.push('x');
   return kinds.slice(0, CYCLE);
+}
+
+// One pip per possible start, draw 1 to 70: filled while it still fits, highlighted once offered.
+export function trackPips(tr) {
+  return tr.possible.map((ok) => (!ok ? 'x' : tr.picks ? 'h' : 'c'));
 }
 
 export function buildNotes(a) {

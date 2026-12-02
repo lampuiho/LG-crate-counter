@@ -1,5 +1,6 @@
 // The log as stored in this browser (and in the Drive file).
-// A log is { seq, start, first, updatedAt }; updatedAt is the time of the last edit, in ms.
+// A log is { seq, start, first, updatedAt }; start is null while the cycle start is unknown, and
+// updatedAt is the time of the last edit, in ms.
 import { clean } from './draws.js';
 
 const STORE_KEY = 'draw-log:v1';
@@ -10,7 +11,7 @@ export function sanitize(d) {
   const first = Number(d.first);
   return {
     seq: clean(d.seq || ''),
-    start: start >= 1 ? start : 1,
+    start: start >= 1 ? start : null,
     first: Number.isInteger(first) && first >= 0 && first % 10 === 0 ? first : 0,
     updatedAt: Number(d.updatedAt) || 0,
   };

@@ -1,7 +1,8 @@
 // The page: wires the counting logic, browser storage and Drive sync to the template in index.html.
 import { createApp, reactive, ref, computed, nextTick, onMounted, watch } from 'https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.esm-browser.prod.js';
 import { KINDS, clean, format, lettersBefore, caretFor, analyze } from './draws.js';
-import { buildLines, buildPips, buildNotes } from './render.js';
+import { track, startFits } from './tracker.js';
+import { buildLines, buildPips, buildNotes, cycleClasses, trackClasses, trackPips } from './render.js';
 import { loadLog, saveLog, pickLog } from './store.js';
 import { createDriveSync } from './sync.js';
 import { DRIVE_FILE_NAME } from './config.js';
@@ -40,18 +41,29 @@ createApp({
       sync.edited();
     }
 
-    const analysis = computed(() => analyze(state.seq, state.start, state.first));
-    const cur = computed(() => analysis.value.current);
+    // With the cycle start known the page counts each cycle; without it, it searches for the start.
+    // Only one of the two runs, so the search costs nothing once a start is set.
+    const known = computed(() => state.start != null);
+    const analysis = computed(() => (known.value ? analyze(state.seq, state.start, state.first) : null));
+    const tracker = computed(() => (known.value ? null : track(state.seq, state.first)));
+    const cur = computed(() => analysis.value && analysis.value.current);
     const formatted = computed(() => format(state.seq));
-    const lines = computed(() => buildLines(state.seq, analysis.value));
-    const pips = computed(() => buildPips(cur.value));
-    const notes = computed(() => buildNotes(analysis.value));
-    const cycleLabel = computed(() => `${Math.max(1, cur.value.cs)}–${cur.value.ce}`);
+    const lines = computed(() => buildLines(state.seq, state.first,
+      known.value ? cycleClasses(analysis.value) : trackClasses(tracker.value)));
+    const pips = computed(() => (known.value ? buildPips(cur.value) : trackPips(tracker.value)));
+    const notes = computed(() => (known.value ? buildNotes(analysis.value) : []));
+    const cycleLabel = computed(() => (cur.value ? `${Math.max(1, cur.value.cs)}–${cur.value.ce}` : ''));
+    const picksText = computed(() => {
+      const p = tracker.value && tracker.value.picks;
+      if (!p) return '';
+      return p.length === 1 ? `Starts at draw ${p[0]}` : `Starts at one of draws ${p[0]}–${p[p.length - 1]}`;
+    });
     // Counts the draws before the text box too.
     const madeText = computed(() => `${draws(state.first + state.seq.length)} made in total.`);
 
     const goldText = computed(() => {
       const c = cur.value;
+      if (!c) return '';
       if (c.goldState === 'in') return 'Gold still in';
       if (c.goldState === 'out') return 'Gold is out';
       return `Gold may still be in (${Math.round(c.goldChance * 100)}% chance)`;
@@ -105,13 +117,34 @@ createApp({
       }
     }
 
-    const startInput = ref(String(state.start));
-    watch(() => state.start, (v) => { startInput.value = String(v); });
-    function applyStart() {
-      const v = Math.floor(Number(startInput.value));
-      if (Number.isFinite(v) && v >= 1) { if (v !== state.start) commit({ start: v }); }
-      else startInput.value = String(state.start);
+    // Empty means the cycle start is unknown, and the box searches for it.
+    const startText = (v) => (v == null ? '' : String(v));
+    const startInput = ref(startText(state.start));
+    watch(() => state.start, (v) => { startInput.value = startText(v); });
+
+    // A start that is typed in is checked against the log once, when it's entered, and not again as
+    // draws are added (the notes under the log cover those). The result shows until the log changes.
+    const startCheck = ref(null);
+    function setStart(v, ok) {
+      if (v !== state.start) commit({ start: v });
+      startCheck.value = v == null || !state.seq ? null : { start: v, seq: state.seq, first: state.first, ok };
     }
+    function applyStart() {
+      const raw = String(startInput.value).trim();
+      if (raw === '') { if (state.start != null) setStart(null); return; }
+      const v = Math.floor(Number(raw));
+      if (!Number.isFinite(v) || v < 1) { startInput.value = startText(state.start); return; }
+      if (v !== state.start) setStart(v, startFits(state.seq, v, state.first));
+    }
+    // A start the search offered already fits.
+    function pickStart(d) { setStart(d, true); }
+    const startNote = computed(() => {
+      const c = startCheck.value;
+      if (!c || c.start !== state.start || c.first !== state.first || c.seq !== state.seq) return null;
+      return c.ok
+        ? { bad: false, text: `Draw ${c.start} fits the log.` }
+        : { bad: true, text: `Draw ${c.start} doesn’t fit the log: see the notes under it. Clear the cycle start to have the page find it.` };
+    });
 
     // ---- Editing ----
 
@@ -161,8 +194,8 @@ createApp({
     });
 
     return {
-      state, ta, scroller, cur, formatted, lines, pips, notes, cycleLabel, madeText, goldText, range,
-      firstInput, firstBad, applyFirst, startInput, applyStart, add, undo, onInput,
+      state, ta, scroller, known, cur, tracker, formatted, lines, pips, notes, cycleLabel, madeText, goldText, picksText, range,
+      firstInput, firstBad, applyFirst, startInput, applyStart, pickStart, startNote, add, undo, onInput,
       drive, syncText, driveText,
       driveConnect: sync.connect,
       driveDisconnect: sync.disconnect,

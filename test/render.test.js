@@ -1,0 +1,105 @@
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { analyze } from '../js/draws.js';
+import { track } from '../js/tracker.js';
+import { cycleClasses, trackClasses, buildLines, buildPips, trackPips, buildNotes } from '../js/render.js';
+import { FULL_CYCLE } from './helpers.js';
+
+const classesOf = (seq, first, classOf) => [...seq].map((ch, i) => classOf(ch, first + i + 1).split(' '));
+
+describe('cycleClasses', () => {
+  test('colours each letter and marks the first draw of each cycle', () => {
+    const cls = classesOf('bt*', 0, cycleClasses(analyze('bt*', 2, 0)));
+    assert.deepEqual(cls, [['c-b'], ['c-t', 'cs'], ['c-s']]);
+  });
+
+  test('marks the letters an over-count is about', () => {
+    const cls = classesOf('bgg', 0, cycleClasses(analyze('bgg', 1, 0)));
+    assert.deepEqual(cls, [['c-b', 'cs'], ['c-g', 'err'], ['c-g', 'err']]);
+  });
+
+  test('underlines the whole of a cycle that is missing something', () => {
+    const seq = 'ppp' + 't'.repeat(10) + 'b'.repeat(55) + 'ww';
+    const cls = classesOf(seq, 0, cycleClasses(analyze(seq, 1, 0)));
+    assert.ok(cls.every((c) => c.includes('errc') && !c.includes('err')));
+  });
+
+  test('a settled w takes its colour', () => {
+    const seq = 'g' + 'ppp' + 't'.repeat(9) + 'w' + 'b'.repeat(56);
+    const cls = cycleClasses(analyze(seq, 1, 0))('w', 14);
+    assert.equal(cls, 'c-t inf');
+  });
+});
+
+describe('trackClasses', () => {
+  test('highlights the possible starts once they are offered', () => {
+    const tr = track('gg', 0);
+    assert.deepEqual(tr.picks, [2]);
+    assert.deepEqual(classesOf('gg', 0, trackClasses(tr)), [['c-g'], ['c-g', 'cand']]);
+  });
+
+  test('highlights nothing while there are too many', () => {
+    const seq = 't'.repeat(11);
+    const cls = classesOf(seq, 0, trackClasses(track(seq, 0)));
+    assert.ok(cls.every((c) => !c.includes('cand')));
+  });
+});
+
+describe('buildLines', () => {
+  test('ten letters a line, labelled at the start and on each hundred', () => {
+    const lines = buildLines('b'.repeat(25), 90, () => 'c-b');
+    assert.deepEqual(lines.map((l) => [l.label, l.sec]), [['90', false], ['100', true], ['', false]]);
+    assert.equal(lines[2].html, '<span class="c-b">b</span>'.repeat(5));
+  });
+
+  test('passes each letter its draw number', () => {
+    const seen = [];
+    buildLines('bt', 300, (ch, k) => { seen.push([ch, k]); return ''; });
+    assert.deepEqual(seen, [['b', 301], ['t', 302]]);
+  });
+
+  test('an empty log still has one line', () => {
+    assert.equal(buildLines('', 0, () => '').length, 1);
+  });
+});
+
+describe('pips', () => {
+  test('a fresh cycle shows every ball', () => {
+    const pips = buildPips(analyze(FULL_CYCLE, 1, 0).current);
+    assert.equal(pips.length, 70);
+    assert.deepEqual(pips.slice(0, 5), ['g', 'p', 'p', 'p', 't']);
+    assert.equal(pips.filter((k) => k === 'b').length, 56);
+  });
+
+  test('drawn balls become hollow', () => {
+    const pips = buildPips(analyze('bbb', 1, 0).current);
+    assert.equal(pips.filter((k) => k === 'x').length, 3);
+  });
+
+  test('tracker pips: hollow when ruled out, filled while possible, highlighted once offered', () => {
+    assert.ok(trackPips(track('', 0)).every((k) => k === 'c'));
+    const offered = trackPips(track('gg', 0));
+    assert.equal(offered[1], 'h');
+    assert.equal(offered.filter((k) => k === 'x').length, 69);
+    const many = trackPips(track('t'.repeat(11), 0));
+    assert.equal(many.filter((k) => k === 'c').length, 10);
+    assert.ok(!many.includes('h'));
+  });
+});
+
+describe('buildNotes', () => {
+  test('explains a cycle that doesn’t add up', () => {
+    const notes = buildNotes(analyze('gg', 1, 0));
+    assert.deepEqual(notes.map((n) => [n.err, n.text]), [[true, 'Draws 1–70: 2 gold, but a cycle has only 1.']]);
+  });
+
+  test('says when w’s are split but the counts can’t say which', () => {
+    const notes = buildNotes(analyze('g' + 'ppp' + 't'.repeat(9) + 'b'.repeat(55) + 'ww', 1, 0));
+    assert.deepEqual(notes.map((n) => [n.err, n.text]),
+      [[false, 'Draws 1–70: 1 of the 2 w’s are turquoise, but the counts can’t say which.']]);
+  });
+
+  test('says nothing when every cycle adds up', () => {
+    assert.deepEqual(buildNotes(analyze(FULL_CYCLE + FULL_CYCLE, 1, 0)), []);
+  });
+});

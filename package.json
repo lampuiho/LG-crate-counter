@@ -1,0 +1,12 @@
+{
+  "name": "draw-log",
+  "private": true,
+  "description": "Static page for logging crate draws. No build step and no dependencies; this file only runs the tests.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

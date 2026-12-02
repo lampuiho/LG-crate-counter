@@ -11,13 +11,36 @@ No build step: GitHub Pages serves the files as they are.
 | `css/style.css` | Styles, light and dark |
 | `js/app.js` | The Vue app: ties everything below to the page |
 | `js/draws.js` | Counting logic (cycles, ranges, errors). Pure functions |
-| `js/render.js` | Turns the counts into log colours, pips and notes |
+| `js/tracker.js` | Finds where the cycles start when that isn't known. Pure functions, runs in Node too |
+| `js/render.js` | Turns the counts (or the search) into log colours, pips and notes |
 | `js/store.js` | Saving the log in the browser (`localStorage`) |
 | `js/sync.js` | Keeps the browser's log and the Drive file in step |
 | `js/drive.js` | Google sign-in and the Google Drive API calls |
 | `js/config.js` | Settings; reads the Google client ID from `js/env.js` |
 | `js/env.js` | The Google client ID. **Not in git**: the deploy writes it (see below) |
 | `.github/workflows/pages.yml` | Publishes the site to GitHub Pages |
+| `test/` | Unit tests for the pure modules (`draws`, `tracker`, `render`, `store`) |
+| `package.json` | Only there to run the tests; the site has no dependencies |
+
+## Finding the cycle start
+
+Leave **Cycle starts at draw** empty if you don't know it. The page then tries all 70 places a cycle could start
+against the log, as you go, and the box counts how many still fit. `w` counts as turquoise or blue, and `*`
+(like any draw before the text box starts) as anything. Once fewer than 6 are left and they're side by side,
+they're highlighted in the log and offered as buttons; tap one to use it.
+
+A start you type in is checked against the log once, when you enter it, and the search stops while a start is set.
+Problems that turn up in later draws show in the notes under the log as before.
+
+The search is also usable outside the page:
+
+```js
+import { track, startFits } from './js/tracker.js';
+track(log, 0);           // { count, possible: [70 booleans, draw 1–70], picks: [draw numbers] or null }
+startFits(log, 123, 0);  // does a cycle starting at draw 123 fit?
+```
+
+The second argument is the **Text box starts at** number (draws made before the log).
 
 ## Deploy on GitHub Pages
 
@@ -39,6 +62,18 @@ For Drive sync locally, create `js/env.js` (git ignores it) and add `http://loca
 ```js
 export const GOOGLE_CLIENT_ID = 'YOUR-ID.apps.googleusercontent.com';
 ```
+
+## Tests
+
+The tests use Node's built-in test runner, so there is nothing to install. With Node 22 or later:
+
+```sh
+npm test
+```
+
+They cover the counting logic, the cycle-start search, the log rendering and browser storage.
+The random tests use a fixed seed, so a failure repeats every run.
+The page itself (`app.js`, Vue, Drive sync) isn't unit tested.
 
 ## Google Drive sync
 
