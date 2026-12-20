@@ -38,7 +38,7 @@ describe('cycleClasses', () => {
   });
 
   test('an e is in no cycle: it never starts one or shares its errors', () => {
-    // Start typed on the e at draw 2: the cycle starts at the gold after it.
+    // The cycle starts at pool draw 2, the gold at draw 3.
     const cls = classesOf('bege', 0, cycleClasses(analyze('bege', 2, 0)));
     assert.deepEqual(cls, [['c-b'], ['c-e'], ['c-g', 'cs'], ['c-e']]);
     const bad = classesOf('gegg', 0, cycleClasses(analyze('gegg', 1, 0)));

@@ -1,6 +1,6 @@
 // The page: wires the counting logic, browser storage and Drive sync to the template in index.html.
 import { createApp, reactive, ref, computed, nextTick, onMounted, watch } from 'https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.esm-browser.prod.js';
-import { KINDS, clean, format, lettersBefore, caretFor, analyze } from './draws.js';
+import { KINDS, clean, format, lettersBefore, caretFor, analyze, numbering } from './draws.js';
 import { track, startFits } from './tracker.js';
 import { buildLines, buildPips, buildNotes, cycleClasses, trackClasses, trackPips } from './render.js';
 import { loadLog, saveLog, pickLog, startTracking, loadPrefs, savePrefs } from './store.js';
@@ -61,7 +61,10 @@ createApp({
     const picksText = computed(() => {
       const p = tracker.value && tracker.value.picks;
       if (!p) return '';
-      return p.length === 1 ? `Starts at draw ${p[0]}` : `Starts at one of draws ${p[0]}–${p[p.length - 1]}`;
+      if (p.length === 1) return `Starts at draw ${p[0]}`;
+      // The picks are side by side in the pool, but an e among them leaves a gap in the draw numbers.
+      if (p[p.length - 1] - p[0] === p.length - 1) return `Starts at one of draws ${p[0]}–${p[p.length - 1]}`;
+      return `Starts at one of draws ${p.slice(0, -1).join(', ')} or ${p[p.length - 1]}`;
     });
     // Counts the draws before the text box too.
     const madeText = computed(() => `${draws(state.first + state.seq.length)} made in total.`);
@@ -123,33 +126,40 @@ createApp({
       }
     }
 
-    // Empty means the cycle start is unknown, and the box searches for it.
+    // Empty means the cycle start is unknown, and the box searches for it. It's kept as a pool
+    // number, so e's logged before a start that is still ahead don't move it onto another ball;
+    // the field shows its draw number, which those e's push on.
     const startText = (v) => (v == null ? '' : String(v));
-    const startInput = ref(startText(state.start));
-    watch(() => state.start, (v) => { startInput.value = startText(v); });
+    const startDraw = computed(() => (known.value ? analysis.value.drawOf(state.start) : null));
+    const startInput = ref(startText(startDraw.value));
+    watch(startDraw, (v) => { startInput.value = startText(v); });
 
     // A start that is typed in is checked against the log once, when it's entered, and not again as
-    // draws are added (the notes under the log cover those). The result shows until the log changes.
+    // draws are added (the notes under the log cover those, unless they're switched off). The result
+    // shows until the log changes.
     const startCheck = ref(null);
-    function setStart(v, ok) {
-      if (v !== state.start) commit({ start: v });
-      startCheck.value = v == null || !state.seq ? null : { start: v, seq: state.seq, first: state.first, ok };
+    function setStart(q, ok) {
+      if (q !== state.start) commit({ start: q });
+      startCheck.value = q == null || !state.seq ? null : { start: q, seq: state.seq, first: state.first, ok };
     }
     function applyStart() {
       const raw = String(startInput.value).trim();
       if (raw === '') { if (state.start != null) setStart(null); return; }
       const v = Math.floor(Number(raw));
-      if (!Number.isFinite(v) || v < 1) { startInput.value = startText(state.start); return; }
-      if (v !== state.start) setStart(v, startFits(state.seq, v, state.first));
+      if (!Number.isSafeInteger(v) || v < 1) { startInput.value = startText(startDraw.value); return; }
+      // A draw number typed onto an e means the pool draw after it.
+      const q = numbering(state.seq, state.first).poolOf(v);
+      if (q !== state.start) setStart(q, startFits(state.seq, v, state.first));
+      else startInput.value = startText(startDraw.value);
     }
     // A start the search offered already fits.
-    function pickStart(d) { setStart(d, true); }
+    function pickStart(d) { setStart(tracker.value.poolOf(d), true); }
     const startNote = computed(() => {
       const c = startCheck.value;
       if (!c || c.start !== state.start || c.first !== state.first || c.seq !== state.seq) return null;
       return c.ok
-        ? { bad: false, text: `Draw ${c.start} fits the log.` }
-        : { bad: true, text: `Draw ${c.start} doesn’t fit the log${prefs.ignoreW ? '' : ': see the notes under it'}. Clear the cycle start to have the page find it.` };
+        ? { bad: false, text: `Draw ${startDraw.value} fits the log.` }
+        : { bad: true, text: `Draw ${startDraw.value} doesn’t fit the log${prefs.ignoreW ? '' : ': see the notes under it'}. Clear the cycle start to have the page find it.` };
     });
 
     // ---- Editing ----

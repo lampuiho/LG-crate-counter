@@ -1,6 +1,7 @@
 // The log as stored in this browser (and in the Drive file).
 // A log is { seq, start, first, from, updatedAt }:
-//   start     - a draw that starts a cycle, or null while that is unknown
+//   start     - the pool number of a draw that starts a cycle (see draws.js: its draw number less
+//               the e's before it), or null while that is unknown
 //   first     - the draw number just before the text box's first letter, a multiple of 10
 //   from      - the draw tracking started at, first + 1 to first + 10. The text box begins with a *
 //               for each draw between first and from (see startTracking)

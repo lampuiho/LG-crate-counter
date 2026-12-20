@@ -145,11 +145,24 @@ describe('e draws', () => {
     assert.deepEqual([cur.from, cur.to], [1, 72]);
   });
 
-  test('a start on an e means the pool draw after it', () => {
-    const onE = analyze('bebg', 2, 0), after = analyze('bebg', 3, 0);
-    assert.equal(onE.S, 2);
-    assert.equal(after.S, 2);
-    assert.deepEqual([onE.current.from, onE.current.to], [3, 72]);
+  test('the start is a pool number, shown by its draw number', () => {
+    // b e b g: pool draw 2 is the b at draw 3.
+    const a = analyze('bebg', 2, 0);
+    assert.equal(a.drawOf(a.S), 3);
+    assert.deepEqual([a.current.from, a.current.to], [3, 72]);
+    // A draw number typed onto the e means the pool draw after it.
+    assert.equal(a.poolOf(2), 2);
+  });
+
+  test('a start ahead of the log stays on the same ball when e’s are logged', () => {
+    // 135 draws, and the next cycle starts at pool draw 141: 5 balls left either way.
+    const seq = FULL_CYCLE + FULL_CYCLE.slice(0, 65);
+    const before = analyze(seq, 141, 0).current, after = analyze(seq + 'e', 141, 0).current;
+    assert.equal(before.left, 5);
+    assert.equal(after.left, 5);
+    assert.deepEqual([before.cs, before.to], [71, 140]);
+    assert.deepEqual([after.cs, after.to], [71, 141]);
+    assert.equal(analyze(seq + 'e', 141, 0).drawOf(141), 142);
   });
 
   test('cycles are 70 pool draws, however many e’s are among them', () => {

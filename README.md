@@ -7,6 +7,8 @@ The log has one letter per draw: `b`, `t`, `p` and `g` for the colours, `w` for 
 `*` for a draw not seen, and `e` for an extra draw from outside the pool. An `e` counts as a draw, so the draws
 after it are numbered on by one, but it takes no ball from the box and belongs to no cycle: a cycle is 70 draws
 from the pool, however many `e`s come among them. Draws before the log are taken to be from the pool.
+The cycle start is kept as a ball rather than a draw number, so an `e` logged before a start that's still ahead
+moves its draw number on by one instead of moving the refill a ball earlier.
 
 **Start tracking at draw** is the draw you start logging from. The text box always starts on a multiple of 10
 (shown under the setting), so the page fills its first line with `*` up to that draw: start at 11 and the box

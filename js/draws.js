@@ -100,14 +100,15 @@ function finish(c, firstDraw, lastDraw) {
   return c;
 }
 
-// S = a draw that starts a cycle (any one: every 70th pool draw from it does too). first as in
-// numbering(). The result works in pool numbers: S, startOf(), and each cycle's cs and ce (cycles
-// are keyed by cs). Each cycle's from and to are its first and last draw numbers, for showing.
+// S = the pool number of a draw that starts a cycle (any one: every 70th pool draw from it does
+// too). A pool number stays on the same ball when e's are logged before it, which a draw number
+// ahead of the log wouldn't. first as in numbering(). The result works in pool numbers: S,
+// startOf(), and each cycle's cs and ce (cycles are keyed by cs). Each cycle's from and to are its
+// first and last draw numbers, for showing; poolOf and drawOf convert.
 export function analyze(seq, S, first) {
   const num = numbering(seq, first);
   const pool = num.pool, firstPool = first + 1, lastPool = num.lastPool;
-  const Sp = num.poolOf(S);
-  const startOf = (q) => q - mod(q - Sp, CYCLE);
+  const startOf = (q) => q - mod(q - S, CYCLE);
   const span = (c) => Object.assign(c, { from: num.drawOf(c.cs), to: num.drawOf(c.ce) });
   const cycles = new Map();
   for (let i = 0; i < pool.length; i++) {
@@ -119,7 +120,7 @@ export function analyze(seq, S, first) {
   for (const c of cycles.values()) span(finish(c, firstPool, lastPool));
   const curStart = startOf(lastPool + 1);
   const cur = cycles.get(curStart) || span(finish(emptyCycle(curStart), firstPool, lastPool));
-  return { S: Sp, first, cycles, startOf, poolOf: num.poolOf, current: remaining(cur, lastPool) };
+  return { S, first, cycles, startOf, poolOf: num.poolOf, drawOf: num.drawOf, current: remaining(cur, lastPool) };
 }
 
 // What is left in the box for the cycle that the next draw comes from. Every way the unknown

@@ -160,10 +160,10 @@ describe('agrees with the cycle checks in draws.js', () => {
         : noiseLog(rand, rand.int(300));
       const tr = track(seq, first);
       const { drawOf } = numbering(seq, first);
-      // Each of the 70 starts, named by its first draw (pool draw q).
+      // Each of the 70 starts: pool draw q, which is draw S.
       for (let q = 1; q <= CYCLE; q++) {
         const S = drawOf(q);
-        const want = noErrors(seq, S, first);
+        const want = noErrors(seq, q, first);
         const where = `trial ${trial}, start ${S}, first ${first}, ${seq.length} draws`;
         assert.equal(startFits(seq, S, first), want, where);
         assert.equal(tr.possible[q - 1], want, where);
