@@ -149,6 +149,9 @@ createApp({
 
     // ---- Editing ----
 
+    // On narrow screens only one row of keys fits: the colours, or w, * and e when this is on.
+    const altKeys = ref(false);
+
     function scrollToEnd() {
       const el = scroller.value;
       if (el) el.scrollTop = el.scrollHeight;
@@ -196,7 +199,7 @@ createApp({
 
     return {
       state, ta, scroller, known, cur, tracker, formatted, lines, pips, notes, cycleLabel, madeText, goldText, picksText, range,
-      fromInput, fromBad, applyFrom, startInput, applyStart, pickStart, startNote, add, undo, onInput,
+      fromInput, fromBad, applyFrom, startInput, applyStart, pickStart, startNote, altKeys, add, undo, onInput,
       drive, syncText, driveText,
       driveConnect: sync.connect,
       driveDisconnect: sync.disconnect,

@@ -176,11 +176,20 @@ h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
 .facts .t dd { color: var(--ball-t); }
 .facts .p dd { color: var(--ball-p); }
 
-/* Buttons */
-.controls { display: flex; align-items: center; gap: 12px; }
+/* Buttons: the colours and undo on the first row, w, * and e on the second */
+.controls {
+  --key: 64px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: "colours undo" "wild .";
+  gap: 10px 12px;
+  align-items: center;
+}
 .keys { display: flex; gap: 10px; }
+.colour-keys { grid-area: colours; }
+.wild-keys { grid-area: wild; }
 .key {
-  width: 64px;
+  width: var(--key);
   aspect-ratio: 1;
   border: 0;
   border-radius: 12px;
@@ -195,16 +204,25 @@ h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
 .k-t { background: var(--ball-t); }
 .k-p { background: var(--ball-p); }
 .k-g { background: var(--ball-g); }
-.undo {
-  margin-left: auto;
+.k-w { background: var(--ball-w); }
+.k-s { background: transparent; border: 2px dashed var(--ball-w); color: var(--ink); }
+.k-e { background: var(--ball-e); }
+.icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
   height: 44px;
-  padding: 0 14px;
+  padding: 0;
   border: 1px solid var(--rule);
   border-radius: 10px;
   background: transparent;
   cursor: pointer;
+  touch-action: manipulation;
 }
+.icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.undo { grid-area: undo; justify-self: end; }
 .undo:disabled { opacity: .45; cursor: default; }
+.switch { display: none; grid-area: switch; }
 
 /* Log */
 .logbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
@@ -319,21 +337,30 @@ h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
 .btn:disabled { opacity: .45; cursor: default; }
 
 @media (max-width: 859px) {
+  /* One row along the bottom: a row of keys, undo, and the switch between the two rows of keys. */
   .controls {
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 5;
+    /* Keys shrink to fit four, undo and the switch between the 16px side padding. */
+    --key: min(64px, calc((100vw - 2 * 16px - 3 * 10px - 2 * 8px - 2 * 44px) / 4));
+    grid-template-columns: auto auto auto;
+    grid-template-areas: "keys undo switch";
     justify-content: center;
+    column-gap: 8px;
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
     background: var(--bg);
     box-shadow: 0 -1px 0 var(--rule);
   }
-  .undo { margin-left: 4px; }
+  /* Both rows of keys share one place and only one shows, so undo and the switch never move. */
+  .colour-keys, .wild-keys { grid-area: keys; }
+  .controls.alt .colour-keys, .controls:not(.alt) .wild-keys { visibility: hidden; }
+  .undo { justify-self: auto; }
+  .switch { display: grid; }
 }
 @media (max-width: 400px) {
-  .key { width: 58px; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 860px) {
