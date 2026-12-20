@@ -60,7 +60,7 @@ describe('analyze', () => {
 
   test('too many of a colour is an error on that colour', () => {
     const c = cycleAt(analyze('gg', 1, 0), 1);
-    assert.deepEqual(c.errors, [{ kinds: 'g', text: '2 gold, but a cycle has only 1' }]);
+    assert.deepEqual(c.errors, [{ kinds: 'g', text: '2 gold, but a cycle has only 1', tb: false }]);
     assert.equal(cycleAt(analyze('pppp', 1, 0), 1).errors[0].kinds, 'p');
     assert.equal(cycleAt(analyze('t'.repeat(11), 1, 0), 1).errors[0].kinds, 't');
     assert.equal(cycleAt(analyze('b'.repeat(57), 1, 0), 1).errors[0].kinds, 'b');
@@ -70,7 +70,17 @@ describe('analyze', () => {
     // 3 purple, 10 turquoise, 55 blue and 2 w: no room for the gold.
     const seq = 'ppp' + 't'.repeat(10) + 'b'.repeat(55) + 'ww';
     const c = cycleAt(analyze(seq, 1, 0), 1);
-    assert.deepEqual(c.errors, [{ kinds: '', text: 'missing 1 gold' }]);
+    assert.deepEqual(c.errors, [{ kinds: '', text: 'missing 1 gold', tb: false }]);
+  });
+
+  test('marks the errors only about the turquoise and blue counts', () => {
+    const tb = (seq) => cycleAt(analyze(seq, 1, 0), 1).errors.map((e) => [e.kinds, e.tb]);
+    assert.deepEqual(tb('t'.repeat(11)), [['t', true]]);
+    assert.deepEqual(tb('b'.repeat(57)), [['b', true]]);
+    assert.deepEqual(tb('pppp'), [['p', false]]);
+    assert.deepEqual(tb('gg' + 't'.repeat(11)), [['g', false], ['t', true]]);
+    // 67 turquoise, blue or w with 3 draws left can't leave room for the gold and purples.
+    assert.deepEqual(tb('b'.repeat(56) + 't'.repeat(10) + 'w'), [['', true]]);
   });
 
   test('a w is settled when the counts leave one colour', () => {

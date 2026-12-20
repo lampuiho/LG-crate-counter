@@ -15,8 +15,10 @@ moves its draw number on by one instead of moving the refill a ball earlier.
 starts empty after 10 draws; start at 12 and it starts with one `*`. Changing it later moves the draws already
 logged to start at the new draw.
 
-Under the log, cycles that don't add up get a note each (the newest 5, then a count of the rest), and the cycles whose counts say
-how many of their `w`s are turquoise but not which share one line. Tick **Don’t work out the w’s or show notes
+Under the log, cycles that don't add up get a note each (the newest 5, then a count of the rest). Two kinds that can
+turn up in every cycle when `w`s aren't logged carefully share a line each instead: cycles whose only problem is the
+turquoise and blue counts (say 11 turquoise, from a `t` that should have been `w`), and cycles whose counts say how
+many of their `w`s are turquoise but not which. Tick **Don’t work out the w’s or show notes
 until the box refills** (above the log) when that stops mattering, say once the gold is out: `w`s then stay grey
 and the notes go, while the box and the error highlights in the log carry on. It unticks itself once the next draw
 comes from a new cycle. The tick is kept in this browser only, not in the log or on Drive.

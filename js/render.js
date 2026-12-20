@@ -70,15 +70,23 @@ export const MAX_ERROR_NOTES = 5;
 const span = (c) => `${Math.max(1, c.from)}–${c.to}`;
 // "a", "a and b", "a, b and c".
 const listOf = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
+// Where some cycles are, newest first: listed when there are up to 3, otherwise counted.
+const cyclesAt = (cs) => (cs.length <= 3
+  ? `draws ${listOf([...cs].reverse().map(span))}`
+  : `${cs.length} cycles, the latest draws ${span(cs[0])}`);
 
-// The notes under the log: one for each cycle that doesn't add up, newest first, then one line for
-// all the finished cycles whose counts say how many of their w's are turquoise but not which.
+// The notes under the log: one for each cycle that doesn't add up, newest first, then a line each for
+// two kinds of cycle that are summed up rather than listed, as there can be one in every cycle when
+// w's aren't logged carefully: cycles whose only problem is the turquoise and blue counts, and
+// finished cycles whose counts say how many of their w's are turquoise but not which.
 export function buildNotes(a) {
   const notes = [];
-  const unsettled = []; // newest first
-  let older = 0;        // cycles that don't add up beyond the ones noted
+  const tb = [], unsettled = []; // newest first
+  let older = 0;                 // cycles that don't add up beyond the ones noted
   for (const c of [...a.cycles.values()].sort((x, y) => y.cs - x.cs)) {
-    if (c.errors.length) {
+    if (c.errors.length && c.errors.every((e) => e.tb)) {
+      tb.push(c);
+    } else if (c.errors.length) {
       if (notes.length < MAX_ERROR_NOTES) {
         notes.push({ key: c.cs + 'e', err: true, text: `Draws ${span(c)}: ${c.errors.map((e) => e.text).join('; ')}.` });
       } else {
@@ -91,11 +99,11 @@ export function buildNotes(a) {
   if (older) {
     notes.push({ key: 'older', err: true, text: older === 1 ? '1 older cycle doesn’t add up either.' : `${older} older cycles don’t add up either.` });
   }
+  if (tb.length) {
+    notes.push({ key: 'tb', err: true, text: `The turquoise and blue counts don’t fit 10 turquoise and 56 blue in ${cyclesAt(tb)}.` });
+  }
   if (unsettled.length) {
-    const where = unsettled.length <= 3
-      ? `draws ${listOf([...unsettled].reverse().map(span))}`
-      : `${unsettled.length} cycles, the latest draws ${span(unsettled[0])}`;
-    notes.push({ key: 'w', err: false, text: `The counts can’t say which w’s are turquoise in ${where}.` });
+    notes.push({ key: 'w', err: false, text: `The counts can’t say which w’s are turquoise in ${cyclesAt(unsettled)}.` });
   }
   return notes;
 }

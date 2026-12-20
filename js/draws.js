@@ -67,11 +67,16 @@ function emptyCycle(cs) { return { cs, ce: cs + CYCLE - 1, b: 0, t: 0, p: 0, g: 
 // Check one cycle's counts and work out what its w's can be (x = how many of them are turquoise).
 // s counts unknown draws: every * plus any draws of this cycle made before the log starts.
 // firstDraw and lastDraw are pool numbers, like the cycle's cs and ce.
+// Each error has kinds (the letters it's about; '' for the whole cycle), its text, and tb: whether
+// it's only about the turquoise and blue counts, which is what logging t or b instead of w when
+// unsure leads to.
 function finish(c, firstDraw, lastDraw) {
   c.s += Math.max(0, firstDraw - c.cs);
   c.complete = c.ce <= lastDraw;
   c.errors = [];
-  const over = (k, n, max, name) => { if (n > max) c.errors.push({ kinds: k, text: `${n} ${name}, but a cycle has only ${max}` }); };
+  const over = (k, n, max, name) => {
+    if (n > max) c.errors.push({ kinds: k, text: `${n} ${name}, but a cycle has only ${max}`, tb: k === 't' || k === 'b' });
+  };
   over('g', c.g, 1, 'gold');
   over('p', c.p, 3, 'purple');
   over('t', c.t, 10, 'turquoise');
@@ -82,7 +87,7 @@ function finish(c, firstDraw, lastDraw) {
     const parts = [];
     if (needG) parts.push(`${needG} gold`);
     if (needP) parts.push(`${needP} purple`);
-    c.errors.push({ kinds: '', text: `missing ${parts.join(' and ')}` + (c.s ? `, with only ${c.s} unknown draw${c.s === 1 ? '' : 's'}` : '') });
+    c.errors.push({ kinds: '', text: `missing ${parts.join(' and ')}` + (c.s ? `, with only ${c.s} unknown draw${c.s === 1 ? '' : 's'}` : ''), tb: false });
   }
   let lo = Math.max(0, c.w - (56 - c.b));
   let hi = Math.min(c.w, 10 - c.t);
@@ -93,7 +98,7 @@ function finish(c, firstDraw, lastDraw) {
     let text = 'the turquoise and blue counts don’t fit 10 turquoise and 56 blue';
     if (c.complete && !c.s && c.t + c.w < 10) text = `at most ${c.t + c.w} turquoise, but every cycle has 10`;
     else if (c.complete && !c.s && c.b + c.w < 56) text = `at most ${c.b + c.w} blue, but every cycle has 56`;
-    c.errors.push({ kinds: '', text });
+    c.errors.push({ kinds: '', text, tb: true });
   }
   c.res = null;
   if (!c.errors.length && c.w && lo === hi) c.res = lo === c.w ? 't' : lo === 0 ? 'b' : null;

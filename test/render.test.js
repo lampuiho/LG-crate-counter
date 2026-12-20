@@ -157,6 +157,35 @@ describe('buildNotes', () => {
       ['The counts can’t say which w’s are turquoise in 4 cycles, the latest draws 211–280.']);
   });
 
+  // Finished cycles with too many turquoise, too many blue, and too many gold and turquoise.
+  const T11 = 'g' + 'ppp' + 't'.repeat(11) + 'b'.repeat(55);
+  const B57 = 'g' + 'ppp' + 't'.repeat(9) + 'b'.repeat(57);
+  const G2T11 = 'gg' + 'ppp' + 't'.repeat(11) + 'b'.repeat(54);
+
+  test('sums up the cycles whose only problem is the turquoise and blue counts', () => {
+    const notes = buildNotes(analyze(SPLIT + T11 + BAD + B57, 1, 0));
+    assert.deepEqual(notes.map((n) => [n.err, n.text]), [
+      [true, 'Draws 141–210: 2 gold, but a cycle has only 1.'],
+      [true, 'The turquoise and blue counts don’t fit 10 turquoise and 56 blue in draws 71–140 and 211–280.'],
+      [false, 'The counts can’t say which w’s are turquoise in draws 1–70.'],
+    ]);
+    assert.deepEqual(buildNotes(analyze(T11.repeat(3) + B57, 1, 0)).map((n) => n.text),
+      ['The turquoise and blue counts don’t fit 10 turquoise and 56 blue in 4 cycles, the latest draws 211–280.']);
+  });
+
+  test('a cycle with other problems too keeps its own note, turquoise and blue included', () => {
+    assert.deepEqual(buildNotes(analyze(G2T11 + T11, 1, 0)).map((n) => n.text), [
+      'Draws 1–70: 2 gold, but a cycle has only 1; 11 turquoise, but a cycle has only 10.',
+      'The turquoise and blue counts don’t fit 10 turquoise and 56 blue in draws 71–140.',
+    ]);
+  });
+
+  test('turquoise and blue problems don’t count towards the cycles noted one by one', () => {
+    const notes = buildNotes(analyze(T11.repeat(8) + BAD.repeat(MAX_ERROR_NOTES), 1, 0));
+    assert.equal(notes.length, MAX_ERROR_NOTES + 1);
+    assert.match(notes.at(-1).text, /in 8 cycles, the latest draws 491–560\.$/);
+  });
+
   test('gives draw numbers, e’s included, in the summary', () => {
     // An e inside the first cycle and one between the second and third.
     const seq = SPLIT.slice(0, 10) + 'e' + SPLIT.slice(10) + SPLIT + 'e' + SPLIT;
