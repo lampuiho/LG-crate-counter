@@ -15,7 +15,7 @@ moves its draw number on by one instead of moving the refill a ball earlier.
 starts empty after 10 draws; start at 12 and it starts with one `*`. Changing it later moves the draws already
 logged to start at the new draw.
 
-Under the log, finished cycles that don't add up get a note each (the newest 5), and the cycles whose counts say
+Under the log, cycles that don't add up get a note each (the newest 5, then a count of the rest), and the cycles whose counts say
 how many of their `w`s are turquoise but not which share one line. Tick **Don’t work out the w’s or show notes**
 when that stops mattering, say once the gold is out: `w`s then stay grey and the notes go, while the box and the
 error highlights in the log carry on. The tick is kept in this browser only, not in the log or on Drive.
@@ -47,7 +47,7 @@ against the log, as you go, and the box counts how many still fit. `w` counts as
 they're side by side, they're highlighted in the log and offered as buttons; tap one to use it.
 
 A start you type in is checked against the log once, when you enter it, and the search stops while a start is set.
-Problems that turn up in later draws show in the notes under the log as before.
+Problems that turn up in later draws show in the notes under the log as before, unless the notes are switched off.
 
 The search is also usable outside the page:
 

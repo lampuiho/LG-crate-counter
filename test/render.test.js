@@ -141,11 +141,27 @@ describe('buildNotes', () => {
     ]);
   });
 
-  test('notes at most a few cycles that don’t add up', () => {
-    const notes = buildNotes(analyze(BAD.repeat(MAX_ERROR_NOTES + 3), 1, 0));
-    assert.equal(notes.length, MAX_ERROR_NOTES);
-    assert.ok(notes.every((n) => n.err));
+  test('notes the newest few cycles that don’t add up, and counts the rest', () => {
+    const notes = buildNotes(analyze(BAD.repeat(MAX_ERROR_NOTES + 3) + SPLIT, 1, 0));
+    assert.equal(notes.length, MAX_ERROR_NOTES + 2);
+    assert.ok(notes.slice(0, -1).every((n) => n.err));
     assert.equal(notes[0].text, `Draws ${70 * (MAX_ERROR_NOTES + 2) + 1}–${70 * (MAX_ERROR_NOTES + 3)}: 2 gold, but a cycle has only 1.`);
+    assert.equal(notes[MAX_ERROR_NOTES].text, '3 older cycles don’t add up either.');
+    assert.match(notes[MAX_ERROR_NOTES + 1].text, /^The counts can’t say which/);
+    assert.equal(buildNotes(analyze(BAD.repeat(MAX_ERROR_NOTES + 1), 1, 0)).at(-1).text, '1 older cycle doesn’t add up either.');
+    assert.equal(buildNotes(analyze(BAD.repeat(MAX_ERROR_NOTES), 1, 0)).length, MAX_ERROR_NOTES);
+  });
+
+  test('lists up to 3 cycles with split w’s, then counts them', () => {
+    assert.deepEqual(buildNotes(analyze(SPLIT.repeat(4), 1, 0)).map((n) => n.text),
+      ['The counts can’t say which w’s are turquoise in 4 cycles, the latest draws 211–280.']);
+  });
+
+  test('gives draw numbers, e’s included, in the summary', () => {
+    // An e inside the first cycle and one between the second and third.
+    const seq = SPLIT.slice(0, 10) + 'e' + SPLIT.slice(10) + SPLIT + 'e' + SPLIT;
+    assert.deepEqual(buildNotes(analyze(seq, 1, 0)).map((n) => n.text),
+      ['The counts can’t say which w’s are turquoise in draws 1–71, 72–141 and 143–212.']);
   });
 
   test('names cycles by draw number, e’s included', () => {

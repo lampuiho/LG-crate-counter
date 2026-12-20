@@ -64,7 +64,7 @@ export function trackPips(tr) {
   return tr.possible.map((ok) => (!ok ? 'x' : tr.picks ? 'h' : 'c'));
 }
 
-// At most this many cycles that don't add up get a note, the newest ones.
+// At most this many cycles that don't add up get a note, the newest ones; one more line counts the rest.
 export const MAX_ERROR_NOTES = 5;
 
 const span = (c) => `${Math.max(1, c.from)}–${c.to}`;
@@ -76,14 +76,20 @@ const listOf = (items) => (items.length < 2 ? items.join('') : `${items.slice(0,
 export function buildNotes(a) {
   const notes = [];
   const unsettled = []; // newest first
+  let older = 0;        // cycles that don't add up beyond the ones noted
   for (const c of [...a.cycles.values()].sort((x, y) => y.cs - x.cs)) {
     if (c.errors.length) {
       if (notes.length < MAX_ERROR_NOTES) {
         notes.push({ key: c.cs + 'e', err: true, text: `Draws ${span(c)}: ${c.errors.map((e) => e.text).join('; ')}.` });
+      } else {
+        older++;
       }
     } else if (c.complete && c.w && !c.res && c.lo === c.hi) {
       unsettled.push(c);
     }
+  }
+  if (older) {
+    notes.push({ key: 'older', err: true, text: older === 1 ? '1 older cycle doesn’t add up either.' : `${older} older cycles don’t add up either.` });
   }
   if (unsettled.length) {
     const where = unsettled.length <= 3

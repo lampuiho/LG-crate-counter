@@ -30,7 +30,7 @@
         <div class="big">{{ cur.left }}</div>
         <div class="big-label">{{ cur.left === 1 ? 'ball left' : 'balls left' }} in draws {{ cycleLabel }}</div>
         <div class="gold-line" :class="cur.goldState">{{ goldText }}</div>
-        <p v-if="cur.errors.length" class="warn">This cycle doesn’t add up.{{ prefs.ignoreW ? '' : ' See the note under the log.' }}</p>
+        <p v-if="cur.errors.length" class="warn">This cycle doesn’t add up. {{ prefs.ignoreW ? 'Untick the box under the log to see why.' : 'See the note under the log.' }}</p>
       </div>
       <div v-else class="count">
         <div class="big">{{ tracker.count }}</div>
