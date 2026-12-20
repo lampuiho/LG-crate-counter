@@ -1,6 +1,6 @@
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitize, pickLog, sameLog, loadLog, saveLog, startTracking, loadPrefs, savePrefs } from '../js/store.js';
+import { sanitize, pickLog, sameLog, loadLog, saveLog, startTracking, trackedFrom, loadPrefs, savePrefs } from '../js/store.js';
 
 describe('sanitize', () => {
   test('an empty or broken log starts with the cycle start unknown', () => {
@@ -30,11 +30,37 @@ describe('sanitize', () => {
     assert.equal(sanitize({ seq: 'B x T*' }).seq, 'bt*');
   });
 
-  test('tracking starts on the text box’s first line', () => {
-    assert.equal(sanitize({ first: 40, from: 47 }).from, 47);
-    assert.equal(sanitize({ first: 40, from: 50 }).from, 50);
-    // Anything else, or a log saved before tracking starts were set, starts at the text box.
+  test('tracking starts on the text box’s first line, after its * filling', () => {
+    assert.equal(sanitize({ seq: '******b', first: 40, from: 47 }).from, 47);
+    assert.equal(sanitize({ seq: '*'.repeat(9), first: 40, from: 50 }).from, 50);
+    // Filling that has gone moves it back.
+    assert.equal(sanitize({ seq: '**b', first: 40, from: 47 }).from, 43);
+    // Anything else starts at the text box.
     for (const from of [40, 51, 45.5, 'abc', undefined]) assert.equal(sanitize({ first: 40, from }).from, 41, String(from));
+  });
+
+  test('a log without a tracking start counts the *’s it starts with as filling', () => {
+    // Saved before tracking starts were set, with the filling typed by hand, or by an older page.
+    assert.equal(sanitize({ seq: '*btb', first: 10 }).from, 12);
+    assert.equal(sanitize({ seq: '*'.repeat(12) + 'b', first: 10 }).from, 20); // the first line only
+    assert.equal(sanitize({ seq: 'b*', first: 10 }).from, 11);
+  });
+});
+
+describe('trackedFrom', () => {
+  test('keeps a tracking start while its filling is there', () => {
+    assert.equal(trackedFrom('****bt', 10, 15), 15);
+    assert.equal(trackedFrom('*****bt', 10, 15), 15); // a logged * after the filling
+  });
+
+  test('moves it back as the filling is undone or deleted', () => {
+    assert.equal(trackedFrom('***', 10, 15), 14);
+    assert.equal(trackedFrom('', 10, 15), 11);
+    assert.equal(trackedFrom('b', 10, 15), 11);
+  });
+
+  test('never moves it on: a * logged after the filling went is a draw', () => {
+    assert.equal(trackedFrom('*b', 10, 11), 11);
   });
 });
 
@@ -66,6 +92,21 @@ describe('startTracking', () => {
     assert.deepEqual(startTracking(log('*b', 10, 11), 21), { seq: '*b', first: 20, from: 21 });
     // Only the filling is replaced, even if it was edited shorter.
     assert.deepEqual(startTracking(log('**b', 10, 15), 12), { seq: '*b', first: 10, from: 12 });
+  });
+
+  test('a * logged after undoing the filling stays a draw', () => {
+    // Start at 15, undo the 4 *'s, log * and b, with the page's check after each edit: the start
+    // follows the filling back to 11 and stays there.
+    let from = 15;
+    for (const seq of ['***', '**', '*', '', '*', '*b']) from = trackedFrom(seq, 10, from);
+    assert.equal(from, 11);
+    assert.deepEqual(startTracking(log('*b', 10, from), 20), { seq: '**********b', first: 10, from: 20 });
+  });
+
+  test('works for very large draw numbers', () => {
+    const big = 2 ** 53 - 1;
+    assert.deepEqual(startTracking(log('', 0, 1), big), { seq: '', first: big - 1, from: big });
+    assert.deepEqual(startTracking(log('', 0, 1), 2 ** 52 + 9), { seq: '****', first: 2 ** 52 + 4, from: 2 ** 52 + 9 });
   });
 });
 

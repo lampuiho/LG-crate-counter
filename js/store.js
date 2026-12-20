@@ -13,18 +13,33 @@ const PREFS_KEY = 'draw-log:prefs:v1';
 
 export function sanitize(d) {
   d = d && typeof d === 'object' ? d : {};
+  const seq = clean(d.seq || '');
   const start = Math.floor(Number(d.start));
-  let first = Number(d.first), from = Number(d.from);
+  let first = Number(d.first);
   if (!(Number.isInteger(first) && first >= 0 && first % 10 === 0)) first = 0;
-  // Logs saved before tracking starts were set: tracking started at the text box.
-  if (!(Number.isInteger(from) && from > first && from <= first + 10)) from = first + 1;
   return {
-    seq: clean(d.seq || ''),
+    seq,
     start: start >= 1 ? start : null,
     first,
-    from,
+    from: trackedFrom(seq, first, Number(d.from)),
     updatedAt: Number(d.updatedAt) || 0,
   };
+}
+
+// How many *'s in a row the log starts with, counting at most n.
+function leadingStars(seq, n) {
+  let k = 0;
+  while (k < n && seq[k] === '*') k++;
+  return k;
+}
+
+// The tracking start a log can have: the *'s filling the text box before it must still be there, so
+// undoing or deleting them moves it back to match. Without one (a log saved before tracking starts
+// were set, or by a device still on an older page), the *'s the first line starts with count as that
+// filling, which people used to type by hand.
+export function trackedFrom(seq, first, from) {
+  const most = first + 1 + leadingStars(seq, 9);
+  return Number.isInteger(from) && from > first ? Math.min(from, most) : most;
 }
 
 export const pickLog = (s) => ({ seq: s.seq, start: s.start, first: s.first, from: s.from, updatedAt: s.updatedAt });
@@ -32,15 +47,14 @@ export const pickLog = (s) => ({ seq: s.seq, start: s.start, first: s.first, fro
 // Same draws and settings, whenever they were saved.
 export const sameLog = (a, b) => a.seq === b.seq && a.start === b.start && a.first === b.first && a.from === b.from;
 
-// The changes to start tracking at draw `from` (a whole number, 1 or more): the text box starts at the
-// multiple of 10 before it, with a * for each draw before `from` on its first line. Starting at 11
-// means 10 draws were made before the text box and it starts empty; starting at 12, it starts with
-// one *. The *'s an earlier start put in are replaced, so the draws logged after them keep their
+// The changes to start tracking at draw `from` (a safe whole number, 1 or more): the text box starts
+// at the multiple of 10 before it, with a * for each draw before `from` on its first line. Starting
+// at 11 means 10 draws were made before the text box and it starts empty; starting at 12, it starts
+// with one *. The *'s an earlier start put in are replaced, so the draws logged after them keep their
 // order and move to start at `from`.
 export function startTracking(log, from) {
-  const first = Math.floor((from - 1) / 10) * 10;
-  let lead = 0;
-  while (lead < log.from - log.first - 1 && log.seq[lead] === '*') lead++;
+  const first = from - 1 - ((from - 1) % 10); // exact, unlike dividing, for very large numbers
+  const lead = leadingStars(log.seq, log.from - log.first - 1);
   return { seq: '*'.repeat(from - first - 1) + log.seq.slice(lead), first, from };
 }
 

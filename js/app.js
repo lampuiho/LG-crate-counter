@@ -3,7 +3,7 @@ import { createApp, reactive, ref, computed, nextTick, onMounted, watch } from '
 import { KINDS, clean, format, lettersBefore, caretFor, analyze, numbering } from './draws.js';
 import { track, startFits } from './tracker.js';
 import { buildLines, buildPips, buildNotes, cycleClasses, trackClasses, trackPips } from './render.js';
-import { loadLog, saveLog, pickLog, startTracking, loadPrefs, savePrefs } from './store.js';
+import { loadLog, saveLog, pickLog, startTracking, trackedFrom, loadPrefs, savePrefs } from './store.js';
 import { createDriveSync } from './sync.js';
 import { DRIVE_FILE_NAME } from './config.js';
 
@@ -42,6 +42,8 @@ createApp({
 
     function commit(patch) {
       Object.assign(state, patch, { updatedAt: Date.now() });
+      // Undoing or deleting the *'s before the tracking start moves it back to match.
+      state.from = trackedFrom(state.seq, state.first, state.from);
       writeLocal();
       sync.edited();
     }
@@ -118,7 +120,7 @@ createApp({
     watch(() => state.from, (v) => { fromInput.value = String(v); fromBad.value = false; });
     function applyFrom() {
       const v = Number(fromInput.value);
-      if (Number.isInteger(v) && v >= 1) {
+      if (Number.isSafeInteger(v) && v >= 1) {
         fromBad.value = false;
         if (v !== state.from) commit(startTracking(state, v));
       } else {
