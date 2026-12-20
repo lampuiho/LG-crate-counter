@@ -9,6 +9,8 @@ after it are numbered on by one, but it takes no ball from the box and belongs t
 from the pool, however many `e`s come among them. Draws before the log are taken to be from the pool.
 The cycle start is kept as a ball rather than a draw number, so an `e` logged before a start that's still ahead
 moves its draw number on by one instead of moving the refill a ball earlier.
+On the page this is explained in a **Help** panel, opened from the tab on the right edge (beside the top of the
+log on a phone).
 
 **Start tracking at draw** is the draw you start logging from. The text box always starts on a multiple of 10
 (shown under the setting), so the page fills its first line with `*` up to that draw: start at 11 and the box

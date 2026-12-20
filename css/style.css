@@ -314,7 +314,60 @@ h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
 .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--ball-t); cursor: pointer; }
 .notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13.5px; color: var(--muted); }
 .notes li.e { color: var(--err); }
-.legend { margin: 0; font-size: 13px; color: var(--muted); max-width: 60ch; }
+/* Help: a slim tab like a bookmark, with its text turned on its side, slides a panel in from the right.
+   On a phone it sits at the screen's edge beside the top of the log, which is empty there (lines are
+   10 letters), and scrolls with the page, so it never covers the counts, settings or keys. */
+.logbox { position: relative; }
+.help-tab {
+  position: absolute;
+  top: 16px;
+  right: -16px; /* the page's side padding, so it meets the screen's edge */
+  z-index: 4;
+  writing-mode: vertical-rl;
+  padding: 14px 5px;
+  border: 1px solid var(--rule);
+  border-right: 0;
+  border-radius: 10px 0 0 10px;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.help-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, .4);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .2s ease, visibility 0s linear .2s;
+}
+.help {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 21;
+  width: min(380px, 88vw);
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  box-shadow: -8px 0 28px rgba(0, 0, 0, .28);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: translateX(100%);
+  visibility: hidden; /* out of reach of keyboard and screen readers while closed */
+  transition: transform .25s ease, visibility 0s linear .25s;
+}
+.help.open, .help-backdrop.open { visibility: visible; transition: transform .25s ease, opacity .2s ease; }
+.help.open { transform: none; }
+.help-backdrop.open { opacity: 1; }
+.help-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.help h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.help ul { margin: 14px 0 0; padding-left: 18px; display: grid; gap: 12px; font-size: 14.5px; }
+.help li::marker { color: var(--muted); }
+.help .k { font: 500 16px "DM Mono", ui-monospace, Menlo, Consolas, monospace; }
 
 /* Google Drive sync: one button until it's connected, then a line of status and its buttons */
 .drive { display: grid; gap: 10px; scroll-margin-top: 16px; }
@@ -372,6 +425,7 @@ h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
 @media (min-width: 860px) {
   .app { grid-template-columns: 360px minmax(0, 440px); justify-content: center; align-items: start; padding: 32px 24px 40px; gap: 32px; }
   .side { position: sticky; top: 24px; }
+  .help-tab { position: fixed; top: 50%; right: 0; transform: translateY(-50%); }
   .logwrap { max-height: min(calc(100vh - 210px), var(--log-max)); }
 }
-@media (prefers-reduced-motion: reduce) { .key { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .key, .help, .help-backdrop { transition: none; } }

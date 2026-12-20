@@ -210,8 +210,27 @@ createApp({
       });
     }
 
+    // ---- Help ----
+
+    // The panel that slides in from the side. Opening it moves focus to its close button, and
+    // closing it moves focus back to the tab.
+    const helpOpen = ref(false);
+    const helpTab = ref(null);
+    const helpClose = ref(null);
+    function openHelp() {
+      helpOpen.value = true;
+      nextTick(() => helpClose.value && helpClose.value.focus());
+    }
+    function closeHelp() {
+      if (!helpOpen.value) return;
+      helpOpen.value = false;
+      nextTick(() => helpTab.value && helpTab.value.focus());
+    }
+
     onMounted(() => {
       window.addEventListener('keydown', (e) => {
+        // While the help is open, keys don't log draws behind it; Escape closes it.
+        if (helpOpen.value) { if (e.key === 'Escape') closeHelp(); return; }
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         const tag = document.activeElement && document.activeElement.tagName;
         if (tag === 'TEXTAREA' || tag === 'INPUT') return;
@@ -224,6 +243,7 @@ createApp({
     return {
       state, prefs, ta, scroller, known, cur, tracker, formatted, lines, pips, notes, cycleLabel, madeText, goldText, picksText, range,
       fromInput, fromBad, applyFrom, startInput, applyStart, pickStart, startNote, altKeys, add, undo, onInput,
+      helpOpen, helpTab, helpClose, openHelp, closeHelp,
       drive, syncText, driveText,
       driveConnect: sync.connect,
       driveDisconnect: sync.disconnect,
