@@ -16,6 +16,10 @@ moves its draw number on by one instead of moving the refill a ball earlier.
 On the page this is explained in a **Help** panel, opened from the tab on the right edge (beside the top of the
 log on a phone).
 
+Each draw the buttons or keys log plays a short ping, and undo a lower tone, so you can hear that a tap counted;
+two pings for one tap means it counted twice. Pings are kept at least 0.12 s apart, so two draws logged at once
+are still heard as two. **Ping for each draw logged and undone** (under the keys) turns it off, for this browser.
+
 **Start tracking at draw** is the draw you start logging from. The text box always starts on a multiple of 10
 (the margin's first draw number), so the page fills its first line with `*` up to that draw: start at 11 and the box
 starts empty after 10 draws; start at 12 and it starts with one `*`. Changing it later moves the draws already
@@ -69,6 +73,7 @@ once. Re-run the script if the model or the game's rules change.
 | `js/tracker.js` | Finds where the cycles start when that isn't known. Pure functions, runs in Node too |
 | `js/render.js` | Turns the counts (or the search) into log colours, pips and notes |
 | `js/store.js` | Saving the log in the browser (`localStorage`) |
+| `js/sound.js` | The ping for each draw logged and the tone for undo (Web Audio) |
 | `js/sync.js` | Keeps the browser's log and the Drive file in step |
 | `js/drive.js` | Google sign-in and the Google Drive API calls |
 | `js/config.js` | Settings; reads the Google client ID from `js/env.js` |
@@ -77,7 +82,7 @@ once. Re-run the script if the model or the game's rules change.
 | `js/model.js` | A model of the announcing strategy for any draw time and cooldown (`docs/model.md`). Pure functions; the page uses it through the table below |
 | `js/model-table.js` | The model's results for a grid of players and every W, made by `sim/guide-table.js`. Don't edit it by hand |
 | `js/guide.js` | The strategy guide's predictions from that table, its inputs and its chart's layout. Pure functions |
-| `test/` | Unit tests for the pure modules (`draws`, `tracker`, `render`, `store`, `model`, `guide`, `sim/start-odds`) |
+| `test/` | Unit tests for the pure modules (`draws`, `tracker`, `render`, `store`, `model`, `guide`, `sim/start-odds`) and the pings' timing (`sound`) |
 | `docs/` | How the page works, the strategy, the model and the simulations, in Markdown |
 | `sim/` | The simulations behind the strategy. Node scripts, not part of the site (see `docs/simulations.md`) |
 | `package.json` | Only there to run the tests; the site has no dependencies |

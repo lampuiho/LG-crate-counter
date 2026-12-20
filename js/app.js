@@ -6,6 +6,7 @@ import { buildLines, buildPips, buildNotes, cycleClasses, trackClasses, trackPip
 import { loadLog, saveLog, pickLog, startTracking, trackedFrom, keepFrom, loadPrefs, savePrefs, loadGuide, saveGuide } from './store.js';
 import { INPUTS, ROUGH_BELOW, predict, choose, chartLayout, cleanInput, hoursText, minutesText, secondsText } from './guide.js';
 import { createDriveSync } from './sync.js';
+import { createSound } from './sound.js';
 import { DRIVE_FILE_NAME } from './config.js';
 
 const range = (r) => (r[0] === r[1] ? String(r[0]) : `${r[0]}–${r[1]}`);
@@ -182,13 +183,19 @@ createApp({
       const el = scroller.value;
       if (el) el.scrollTop = el.scrollHeight;
     }
+    // One ping for each draw the keys log, from a tap or a key press, so a tap counted twice is heard
+    // twice; a lower tone for undo. Typing in the log itself is editing, and makes no sound.
+    const sound = createSound();
+    const ping = (name) => { if (prefs.sound) sound(name); };
     function add(ch) {
       commit({ seq: state.seq + ch });
+      ping('draw');
       nextTick(scrollToEnd);
     }
     function undo() {
       if (!state.seq) return;
       commit({ seq: state.seq.slice(0, -1) });
+      ping('undo');
       nextTick(scrollToEnd);
     }
     function onInput(e) {

@@ -85,6 +85,12 @@
       </button>
     </div>
 
+    <!-- Under the keys on a wide screen; above the log on a phone, where the keys are along the bottom. -->
+    <label class="check">
+      <input type="checkbox" v-model="prefs.sound">
+      Ping for each draw logged and undone
+    </label>
+
     <!-- Under the keys on a wide screen; at the bottom of the page on a phone. -->
     <section v-if="drive.enabled" id="drive" class="drive" aria-live="polite">
       <button v-if="drive.mode === 'off'" class="btn primary wide" @click="driveConnect">Connect and save progress on Google Drive</button>
@@ -159,6 +165,7 @@
     </div>
     <ul>
       <li>One letter per draw: <b class="k c-b">b</b> blue, <b class="k c-t">t</b> turquoise, <b class="k c-p">p</b> purple, <b class="k c-g">g</b> gold. Edit the log to fix mistakes.</li>
+      <li>Each draw the keys log pings once, and undo gives a lower tone, so you can hear that a tap counted. Two pings for one tap means it counted twice: undo one. Untick <b>Ping for each draw logged and undone</b> for no sound.</li>
       <li><b class="k c-w">w</b> is a draw you’re unsure was turquoise or blue. It takes the right colour once the cycle’s counts settle it, unless you tick the box above the log to stop working them out until the box refills (say once the gold is out and the rest of the cycle isn’t worth logging carefully).</li>
       <li><b class="k c-s">*</b> is a draw you didn’t see at all, for example to fill the start of a cycle.</li>
       <li><b class="k c-e">e</b> is an extra draw from outside the pool: it counts as a draw but takes nothing from the box, so it’s in no cycle.</li>

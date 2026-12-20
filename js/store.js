@@ -93,9 +93,11 @@ export function saveLog(log) {
 // Settings for this browser only, not part of the log (so not in the Drive file either):
 //   ignoreW - don't work out what the w's are, and don't show the notes under the log
 //   cycle   - the pool number of the first draw of the cycle ignoreW was ticked in, or null
+//   sound   - ping for each draw logged and undone; on unless switched off
 const pickPrefs = (p) => ({
   ignoreW: Boolean(p && p.ignoreW),
   cycle: p && Number.isInteger(p.cycle) ? p.cycle : null,
+  sound: !(p && p.sound === false),
 });
 
 export function loadPrefs() {
