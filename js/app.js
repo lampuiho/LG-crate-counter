@@ -29,9 +29,10 @@ createApp({
     function writeLocal() { localOk.value = saveLog(state); }
 
     // This browser's settings. With ignoreW on, w's aren't worked out and the notes are hidden:
-    // handy once the gold is out and the rest of the cycle isn't worth logging carefully.
+    // handy once the gold is out and the rest of the cycle isn't worth logging carefully. It lasts
+    // until the box refills (see below).
     const prefs = reactive(loadPrefs());
-    watch(() => prefs.ignoreW, () => savePrefs(prefs));
+    watch(prefs, () => savePrefs(prefs));
 
     const drive = reactive({});
     const sync = createDriveSync({
@@ -54,6 +55,12 @@ createApp({
     const analysis = computed(() => (known.value ? analyze(state.seq, state.start, state.first) : null));
     const tracker = computed(() => (known.value ? null : track(state.seq, state.first)));
     const cur = computed(() => analysis.value && analysis.value.current);
+    // Ticking ignoreW notes the cycle it was ticked in, and it unticks once the next draw comes from
+    // another cycle, whether from logging, a sync, or opening the page later.
+    watch(() => prefs.ignoreW, (on) => { prefs.cycle = on && cur.value ? cur.value.cs : null; });
+    watch(() => cur.value && cur.value.cs, (cs) => {
+      if (prefs.ignoreW && cs != null && cs !== prefs.cycle) prefs.ignoreW = false;
+    }, { immediate: true });
     const formatted = computed(() => format(state.seq));
     const lines = computed(() => buildLines(state.seq, state.first,
       known.value ? cycleClasses(analysis.value, !prefs.ignoreW) : trackClasses(tracker.value)));

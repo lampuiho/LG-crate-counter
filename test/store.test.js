@@ -136,12 +136,14 @@ describe('browser storage', () => {
   test('keeps this browser’s settings apart from the log', () => {
     const store = new Map();
     globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
-    assert.deepEqual(loadPrefs(), { ignoreW: false });
-    assert.equal(savePrefs({ ignoreW: true, extra: 1 }), true);
-    assert.deepEqual(loadPrefs(), { ignoreW: true });
+    assert.deepEqual(loadPrefs(), { ignoreW: false, cycle: null });
+    assert.equal(savePrefs({ ignoreW: true, cycle: 71, extra: 1 }), true);
+    assert.deepEqual(loadPrefs(), { ignoreW: true, cycle: 71 });
     assert.deepEqual(loadLog(), { seq: '', start: null, first: 0, from: 1, updatedAt: 0 });
+    store.set('draw-log:prefs:v1', '{"ignoreW":true,"cycle":"x"}');
+    assert.deepEqual(loadPrefs(), { ignoreW: true, cycle: null });
     store.set('draw-log:prefs:v1', 'not json');
-    assert.deepEqual(loadPrefs(), { ignoreW: false });
+    assert.deepEqual(loadPrefs(), { ignoreW: false, cycle: null });
   });
 
   test('without storage, saving reports failure and loading starts empty', () => {

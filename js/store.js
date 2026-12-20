@@ -73,7 +73,11 @@ export function saveLog(log) {
 
 // Settings for this browser only, not part of the log (so not in the Drive file either):
 //   ignoreW - don't work out what the w's are, and don't show the notes under the log
-const pickPrefs = (p) => ({ ignoreW: Boolean(p && p.ignoreW) });
+//   cycle   - the pool number of the first draw of the cycle ignoreW was ticked in, or null
+const pickPrefs = (p) => ({
+  ignoreW: Boolean(p && p.ignoreW),
+  cycle: p && Number.isInteger(p.cycle) ? p.cycle : null,
+});
 
 export function loadPrefs() {
   try { return pickPrefs(JSON.parse(localStorage.getItem(PREFS_KEY))); } catch (e) { return pickPrefs(null); }

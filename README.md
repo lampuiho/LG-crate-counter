@@ -16,9 +16,10 @@ starts empty after 10 draws; start at 12 and it starts with one `*`. Changing it
 logged to start at the new draw.
 
 Under the log, cycles that don't add up get a note each (the newest 5, then a count of the rest), and the cycles whose counts say
-how many of their `w`s are turquoise but not which share one line. Tick **Don’t work out the w’s or show notes**
-when that stops mattering, say once the gold is out: `w`s then stay grey and the notes go, while the box and the
-error highlights in the log carry on. The tick is kept in this browser only, not in the log or on Drive.
+how many of their `w`s are turquoise but not which share one line. Tick **Don’t work out the w’s or show notes
+until the box refills** (above the log) when that stops mattering, say once the gold is out: `w`s then stay grey
+and the notes go, while the box and the error highlights in the log carry on. It unticks itself once the next draw
+comes from a new cycle. The tick is kept in this browser only, not in the log or on Drive.
 
 ## Files
 
