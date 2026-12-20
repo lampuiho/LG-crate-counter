@@ -3,6 +3,9 @@
 A static page for logging crate draws and working out what's left in the current 70-draw cycle.
 No build step: GitHub Pages serves the files as they are.
 
+How it works, the announcing strategy, a mathematical model of it and the simulations behind it are in
+[docs/](docs/README.md).
+
 The log has one letter per draw: `b`, `t`, `p` and `g` for the colours, `w` for turquoise or blue when unsure,
 `*` for a draw not seen, and `e` for an extra draw from outside the pool. An `e` counts as a draw, so the draws
 after it are numbered on by one, but it takes no ball from the box and belongs to no cycle: a cycle is 70 draws
@@ -41,7 +44,10 @@ comes from a new cycle. The tick is kept in this browser only, not in the log or
 | `js/config.js` | Settings; reads the Google client ID from `js/env.js` |
 | `js/env.js` | The Google client ID. **Not in git**: the deploy writes it (see below) |
 | `.github/workflows/pages.yml` | Publishes the site to GitHub Pages |
-| `test/` | Unit tests for the pure modules (`draws`, `tracker`, `render`, `store`) |
+| `js/model.js` | A model of the announcing strategy for any draw time and cooldown (`docs/model.md`). Pure functions, not used by the page yet |
+| `test/` | Unit tests for the pure modules (`draws`, `tracker`, `render`, `store`, `model`, `sim/start-odds`) |
+| `docs/` | How the page works, the strategy, the model and the simulations, in Markdown |
+| `sim/` | The simulations behind the strategy. Node scripts, not part of the site (see `docs/simulations.md`) |
 | `package.json` | Only there to run the tests; the site has no dependencies |
 
 ## Finding the cycle start
@@ -95,7 +101,8 @@ The tests use Node's built-in test runner, so there is nothing to install. With 
 npm test
 ```
 
-They cover the counting logic, the cycle-start search, the log rendering and browser storage.
+They cover the counting logic, the cycle-start search and odds, the log rendering, browser storage and the
+strategy model (including a check against the simulation, which takes about 20 seconds).
 The random tests use a fixed seed, so a failure repeats every run.
 The page itself (`app.js`, Vue, Drive sync) isn't unit tested.
 
