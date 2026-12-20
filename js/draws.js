@@ -62,6 +62,15 @@ export function numbering(seq, first) {
   };
 }
 
+// The draw number the last n cycles with draws in the log start at: the cycle of the last pool draw
+// logged and the n - 1 before it. S and first as in analyze(). It is at or before the log's start
+// when the log doesn't reach back that far, so there is nothing before it to remove (see keepFrom in
+// store.js).
+export function lastCyclesStart(seq, S, first, n) {
+  const { lastPool, drawOf } = numbering(seq, first);
+  return drawOf(lastPool - mod(lastPool - S, CYCLE) - (n - 1) * CYCLE);
+}
+
 function emptyCycle(cs) { return { cs, ce: cs + CYCLE - 1, b: 0, t: 0, p: 0, g: 0, w: 0, s: 0 }; }
 
 // Check one cycle's counts and work out what its w's can be (x = how many of them are turquoise).

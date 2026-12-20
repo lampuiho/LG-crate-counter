@@ -107,6 +107,21 @@ cycles whose only problem is the turquoise and blue counts, and cycles whose cou
 when that stops mattering, say once the gold is out: `w`s then stay grey and the notes go, while the box
 and the error highlights carry on. It unticks itself once the next draw comes from a new cycle.
 
+## Clearing old draws
+
+With a cycle start set, **Keep only the last 2 cycles**, beside the two numbers above the log, removes the
+draws before the last two cycles that have draws in the log: the one the last draw is in, and the one before
+it. Right after a refill that is the two cycles just finished. The button shows only while there are draws
+before them to remove.
+
+Tracking then starts at the first draw kept, with `*`s filling the text box's first line up to it as with any
+tracking start, and **Cycle starts at draw** moves onto that draw. Any `e`s removed with the old draws move
+the pool numbers on, which the cycle start follows, so it stays on the same ball. The box, and the notes
+and highlights for the two cycles kept, come out the same as before.
+
+The page asks first, as the draws removed can't be brought back. With Drive connected, they go from the
+Drive file too.
+
 ## Finding the cycle start
 
 With **Cycle starts at draw** empty, the panel shows how many of the 70 possible starts still fit the log
@@ -123,5 +138,6 @@ yes/no fit, is in [finding-the-cycle.md](finding-the-cycle.md).
 | --- | --- |
 | Cycles, ranges, errors, `w` resolution, gold chance | `js/draws.js` (`analyze`) |
 | Which starts fit | `js/tracker.js` (`track`, `startFits`) |
+| Keeping the last 2 cycles | `js/draws.js` (`lastCyclesStart`), `js/store.js` (`keepFrom`) |
 | Colours, highlights, pips, notes | `js/render.js` |
 | Page wiring | `js/app.js`, `index.html` |

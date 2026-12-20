@@ -6,7 +6,7 @@
 //   from      - the draw tracking started at, first + 1 to first + 10. The text box begins with a *
 //               for each draw between first and from (see startTracking)
 //   updatedAt - the time of the last edit, in ms
-import { clean } from './draws.js';
+import { CYCLE, clean, mod, numbering } from './draws.js';
 
 const STORE_KEY = 'draw-log:v1';
 const PREFS_KEY = 'draw-log:prefs:v1';
@@ -56,6 +56,23 @@ export function startTracking(log, from) {
   const first = from - 1 - ((from - 1) % 10); // exact, unlike dividing, for very large numbers
   const lead = leadingStars(log.seq, log.from - log.first - 1);
   return { seq: '*'.repeat(from - first - 1) + log.seq.slice(lead), first, from };
+}
+
+// The changes to forget every draw before `draw`, one of the logged draws after the tracking start:
+// tracking starts at it instead, as startTracking() does, but the draws between are dropped rather
+// than moved. The e's among them go too, which moves every later pool number on by one each, so a
+// known cycle start is moved to match, onto the first cycle start from `draw` on: `draw` itself when
+// it starts a cycle.
+export function keepFrom(log, draw) {
+  const first = draw - 1 - ((draw - 1) % 10);
+  const seq = '*'.repeat(draw - first - 1) + log.seq.slice(draw - log.first - 1);
+  let start = null;
+  if (log.start != null) {
+    // With no e before it now, `draw` is its own pool number.
+    const shift = draw - numbering(log.seq, log.first).poolOf(draw);
+    start = draw + mod(log.start + shift - draw, CYCLE);
+  }
+  return { seq, first, from: draw, start };
 }
 
 export function loadLog() {

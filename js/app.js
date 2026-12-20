@@ -1,9 +1,9 @@
 // The page: wires the counting logic, browser storage and Drive sync to the template in index.html.
 import { createApp, reactive, ref, computed, nextTick, onMounted, watch } from 'https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.esm-browser.prod.js';
-import { KINDS, clean, format, lettersBefore, caretFor, analyze, numbering } from './draws.js';
+import { KINDS, clean, format, lettersBefore, caretFor, analyze, numbering, lastCyclesStart } from './draws.js';
 import { track, startFits } from './tracker.js';
 import { buildLines, buildPips, buildNotes, cycleClasses, trackClasses, trackPips } from './render.js';
-import { loadLog, saveLog, pickLog, startTracking, trackedFrom, loadPrefs, savePrefs } from './store.js';
+import { loadLog, saveLog, pickLog, startTracking, trackedFrom, keepFrom, loadPrefs, savePrefs } from './store.js';
 import { createDriveSync } from './sync.js';
 import { DRIVE_FILE_NAME } from './config.js';
 
@@ -210,6 +210,31 @@ createApp({
       });
     }
 
+    // ---- Clearing old draws ----
+
+    // With the cycle start known, the draws before the last 2 cycles can go, to keep the log short.
+    // keepAt is the draw the kept ones start at, or null when there's nothing before it to remove.
+    const KEEP_CYCLES = 2;
+    const keepAt = computed(() => {
+      if (!known.value) return null;
+      const d = lastCyclesStart(state.seq, state.start, state.first, KEEP_CYCLES);
+      return d > state.from ? d : null;
+    });
+    function keepLastCycles() {
+      const d = keepAt.value;
+      if (d == null) return;
+      const gone = d - 1 === state.from ? `draw ${state.from}` : `draws ${state.from}–${d - 1}`;
+      const ask = `Remove ${gone} and keep the last ${KEEP_CYCLES} cycles, from draw ${d}?`
+        + (drive.mode !== 'off' ? ' This changes the log on Google Drive too.' : '')
+        + ' It can’t be undone.';
+      if (!window.confirm(ask)) return;
+      commit(keepFrom(state, d));
+      // The current cycle is kept, but the e's removed before it change its pool number: keep the
+      // w box ticked for it.
+      if (prefs.ignoreW) prefs.cycle = cur.value.cs;
+      nextTick(scrollToEnd);
+    }
+
     // ---- Help ----
 
     // The panel that slides in from the side. Opening it moves focus to its close button, and
@@ -243,6 +268,7 @@ createApp({
     return {
       state, prefs, ta, scroller, known, cur, tracker, formatted, lines, pips, notes, cycleLabel, madeText, goldText, picksText, range,
       fromInput, fromBad, applyFrom, startInput, applyStart, pickStart, startNote, altKeys, add, undo, onInput,
+      KEEP_CYCLES, keepAt, keepLastCycles,
       helpOpen, helpTab, helpClose, openHelp, closeHelp,
       drive, syncText, driveText,
       driveConnect: sync.connect,

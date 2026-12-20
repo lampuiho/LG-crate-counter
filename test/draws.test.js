@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyze, numbering, clean, format, lettersBefore, caretFor, mod } from '../js/draws.js';
+import { analyze, numbering, clean, format, lettersBefore, caretFor, mod, lastCyclesStart } from '../js/draws.js';
 import { FULL_CYCLE } from './helpers.js';
 
 const cycleAt = (a, cs) => a.cycles.get(cs);
@@ -202,5 +202,36 @@ describe('numbering', () => {
       assert.equal(n.poolOf(k), k);
       assert.equal(n.drawOf(k), k);
     }
+  });
+});
+
+describe('lastCyclesStart', () => {
+  test('is the first draw of the cycle before the one the last draw is in', () => {
+    // Three full cycles and 5 draws: the last draw is in 211–280, so the last 2 start at 141.
+    assert.equal(lastCyclesStart(FULL_CYCLE.repeat(3) + 'bbbbb', 1, 0, 2), 141);
+    assert.equal(lastCyclesStart(FULL_CYCLE.repeat(3) + 'bbbbb', 1, 0, 1), 211);
+  });
+
+  test('counts the cycles with draws in, so a cycle just finished is the last one', () => {
+    assert.equal(lastCyclesStart(FULL_CYCLE.repeat(3), 1, 0, 2), 71);
+  });
+
+  test('follows the start, whatever cycle it names', () => {
+    // Cycles at 6, 76, 146: draw 150 is in the one from 146.
+    const seq = '*'.repeat(150);
+    for (const S of [6, 76, 146, 286]) assert.equal(lastCyclesStart(seq, S, 0, 2), 76, String(S));
+  });
+
+  test('is at or before the log’s start when the log is shorter', () => {
+    assert.ok(lastCyclesStart(FULL_CYCLE + 'b', 1, 0, 2) <= 1);
+    assert.ok(lastCyclesStart('bb', 1, 0, 2) <= 1);
+    assert.ok(lastCyclesStart('', 1, 40, 2) <= 41);
+  });
+
+  test('skips the e’s, which belong to no cycle', () => {
+    // An e after each of the first two cycles: pool draw 71 is draw 72.
+    assert.equal(lastCyclesStart(FULL_CYCLE + 'e' + FULL_CYCLE + 'ebb', 1, 0, 2), 72);
+    // A start set as pool draw 71 is the same ball.
+    assert.equal(lastCyclesStart(FULL_CYCLE + 'e' + FULL_CYCLE + 'ebb', 71, 0, 2), 72);
   });
 });

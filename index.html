@@ -97,12 +97,16 @@
 
   <div class="main">
     <div class="logbar">
-      <label>Start tracking at draw
-        <input type="number" inputmode="numeric" min="1" step="1" v-model="fromInput" @change="applyFrom" @keydown.enter="applyFrom">
-      </label>
-      <label>Cycle starts at draw
-        <input type="number" inputmode="numeric" min="1" step="1" placeholder="Unknown" v-model="startInput" @change="applyStart" @keydown.enter="applyStart">
-      </label>
+      <div class="positions">
+        <label>Start tracking at draw
+          <input type="number" inputmode="numeric" min="1" step="1" v-model="fromInput" @change="applyFrom" @keydown.enter="applyFrom">
+        </label>
+        <label>Cycle starts at draw
+          <input type="number" inputmode="numeric" min="1" step="1" placeholder="Unknown" v-model="startInput" @change="applyStart" @keydown.enter="applyStart">
+        </label>
+      </div>
+      <!-- Beside the two draw numbers when there's room, under them otherwise: above the log either way. -->
+      <button v-if="keepAt" class="btn keep" @click="keepLastCycles" :title="`Remove the draws before draw ${keepAt}`">Keep only the last {{ KEEP_CYCLES }} cycles</button>
       <p class="sub" :class="{ bad: fromBad }">{{ fromBad ? 'Tracking starts at a whole draw number, 1 or more.' : `Text box starts at ${state.first}. ${madeText}` }}</p>
       <p v-if="startNote" class="sub" :class="{ bad: startNote.bad }">{{ startNote.text }}</p>
     </div>
@@ -151,6 +155,7 @@
       <li><b class="k c-e">e</b> is an extra draw from outside the pool: it counts as a draw but takes nothing from the box, so it’s in no cycle.</li>
       <li>The first draw of each cycle is highlighted.</li>
       <li>Don’t know where the cycle starts? Leave it empty: the box counts the places it could start, and once fewer than 6 are left side by side they’re highlighted in the log.</li>
+      <li>Once the cycle start is set, <b>Keep only the last 2 cycles</b>, beside the draw numbers above the log, removes the older draws, to keep the log short. The draws before it are gone for good, from Google Drive too when it’s connected.</li>
     </ul>
   </aside>
 </div>

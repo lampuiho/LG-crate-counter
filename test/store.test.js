@@ -1,6 +1,8 @@
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitize, pickLog, sameLog, loadLog, saveLog, startTracking, trackedFrom, loadPrefs, savePrefs } from '../js/store.js';
+import { sanitize, pickLog, sameLog, loadLog, saveLog, startTracking, trackedFrom, keepFrom, loadPrefs, savePrefs } from '../js/store.js';
+import { analyze, lastCyclesStart } from '../js/draws.js';
+import { FULL_CYCLE, rng, realLog, withExtras } from './helpers.js';
 
 describe('sanitize', () => {
   test('an empty or broken log starts with the cycle start unknown', () => {
@@ -107,6 +109,62 @@ describe('startTracking', () => {
     const big = 2 ** 53 - 1;
     assert.deepEqual(startTracking(log('', 0, 1), big), { seq: '', first: big - 1, from: big });
     assert.deepEqual(startTracking(log('', 0, 1), 2 ** 52 + 9), { seq: '****', first: 2 ** 52 + 4, from: 2 ** 52 + 9 });
+  });
+});
+
+describe('keepFrom', () => {
+  const log = (seq, first, from, start) => ({ seq, first, from, start, updatedAt: 0 });
+
+  test('drops the draws before it, and tracking starts there', () => {
+    const kept = keepFrom(log(FULL_CYCLE.repeat(3) + 'bbbbb', 0, 1, 1), 141);
+    assert.deepEqual(kept, { seq: FULL_CYCLE + 'bbbbb', first: 140, from: 141, start: 141 });
+  });
+
+  test('fills the text box’s first line with *’s up to it', () => {
+    const kept = keepFrom(log('****' + FULL_CYCLE + FULL_CYCLE + 'tt', 0, 5, 5), 75);
+    assert.deepEqual(kept, { seq: '****' + FULL_CYCLE + 'tt', first: 70, from: 75, start: 75 });
+    assert.equal(trackedFrom(kept.seq, kept.first, kept.from), 75);
+  });
+
+  test('moves the cycle start onto the first cycle from there', () => {
+    // Set as 1, or as a draw still ahead of the log: either way the kept cycle starts at 71.
+    for (const start of [1, 211]) assert.equal(keepFrom(log(FULL_CYCLE.repeat(2) + 'b', 0, 1, start), 71).start, 71, String(start));
+    // Cut part way through a cycle: the next one starts at 71.
+    assert.equal(keepFrom(log(FULL_CYCLE.repeat(2) + 'b', 0, 1, 1), 31).start, 71);
+  });
+
+  test('keeps the start on its ball when e’s before it go', () => {
+    // Pool draw 71 is draw 73, after two e's. With those gone it is pool draw 73 too.
+    const kept = keepFrom(log(FULL_CYCLE + 'ee' + FULL_CYCLE + 'eb', 0, 1, 1), 73);
+    assert.deepEqual(kept, { seq: '**' + FULL_CYCLE + 'eb', first: 70, from: 73, start: 73 });
+  });
+
+  test('leaves an unknown start unknown', () => {
+    assert.equal(keepFrom(log(FULL_CYCLE.repeat(2), 0, 1, null), 71).start, null);
+  });
+
+  test('leaves the box and the cycles kept as they were', () => {
+    const rand = rng(1234);
+    for (let run = 0; run < 200; run++) {
+      const first = 10 * rand.int(50);
+      const seq = withExtras(rand, realLog(rand, 1 + rand.int(400), rand.int(70), 0.2, 0.05), 0.05);
+      const S = 1 + rand.int(70);
+      const d = lastCyclesStart(seq, S, first, 2);
+      const before = { seq, first, from: first + 1, start: S, updatedAt: 0 };
+      if (d <= before.from) continue;
+      const kept = keepFrom(before, d);
+      const label = `${seq} ${first} ${S}`;
+      assert.equal(trackedFrom(kept.seq, kept.first, kept.from), d, label);
+      assert.deepEqual(sanitize(kept), { ...kept, updatedAt: 0 }, label);
+      assert.equal(kept.first + kept.seq.length, first + seq.length, label); // same last draw
+
+      const a = analyze(seq, S, first), b = analyze(kept.seq, kept.start, kept.first);
+      const box = ({ cs, ce, ...rest }) => rest; // pool numbers move on by the e's removed
+      assert.deepEqual(box(b.current), box(a.current), label);
+      const cycles = (x) => [...x.cycles.values()].filter((c) => c.from >= d).map(({ cs, ce, ...rest }) => rest);
+      assert.deepEqual(cycles(b), cycles(a), label);
+      assert.equal(cycles(b).length, 2, label);
+    }
   });
 });
 

@@ -28,6 +28,16 @@ until the box refills** (above the log) when that stops mattering, say once the 
 and the notes go, while the box and the error highlights in the log carry on. It unticks itself once the next draw
 comes from a new cycle. The tick is kept in this browser only, not in the log or on Drive.
 
+With the cycle start set, **Keep only the last 2 cycles** (beside the two draw numbers above the log) removes every
+draw before the cycle the last draw is in and the one before it, to keep a long log short. Tracking then starts at
+the first draw kept (with `*`s filling the text box's first line up to it, as usual) and the cycle start moves onto
+that draw; the box and the notes for the cycles kept don't change. It asks first, as the draws removed can't be
+brought back, and with Drive connected they go from the Drive file too. The button only shows while there are draws
+to remove.
+
+On a wide screen the page fits the window without scrolling: the log takes the height left by the settings above
+it and the notes under it (up to 15 lines) and scrolls inside.
+
 ## Files
 
 | File | What it does |
