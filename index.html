@@ -69,13 +69,13 @@
 
   <div class="main">
     <div class="logbar">
-      <label>Text box starts at
-        <input type="number" inputmode="numeric" min="0" step="10" v-model="firstInput" @change="applyFirst" @keydown.enter="applyFirst">
+      <label>Start tracking at draw
+        <input type="number" inputmode="numeric" min="1" step="1" v-model="fromInput" @change="applyFrom" @keydown.enter="applyFrom">
       </label>
       <label>Cycle starts at draw
         <input type="number" inputmode="numeric" min="1" step="1" placeholder="Unknown" v-model="startInput" @change="applyStart" @keydown.enter="applyStart">
       </label>
-      <p class="sub" :class="{ bad: firstBad }">{{ firstBad ? 'The text box start must be a multiple of 10.' : `First letter is draw ${state.first + 1}. ${madeText}` }}</p>
+      <p class="sub" :class="{ bad: fromBad }">{{ fromBad ? 'Tracking starts at a whole draw number, 1 or more.' : `Text box starts at ${state.first}. ${madeText}` }}</p>
       <p v-if="startNote" class="sub" :class="{ bad: startNote.bad }">{{ startNote.text }}</p>
     </div>
 

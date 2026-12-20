@@ -3,7 +3,7 @@ import { createApp, reactive, ref, computed, nextTick, onMounted, watch } from '
 import { KINDS, clean, format, lettersBefore, caretFor, analyze } from './draws.js';
 import { track, startFits } from './tracker.js';
 import { buildLines, buildPips, buildNotes, cycleClasses, trackClasses, trackPips } from './render.js';
-import { loadLog, saveLog, pickLog } from './store.js';
+import { loadLog, saveLog, pickLog, startTracking } from './store.js';
 import { createDriveSync } from './sync.js';
 import { DRIVE_FILE_NAME } from './config.js';
 
@@ -104,16 +104,17 @@ createApp({
 
     // ---- Log settings ----
 
-    const firstInput = ref(String(state.first));
-    const firstBad = ref(false);
-    watch(() => state.first, (v) => { firstInput.value = String(v); firstBad.value = false; });
-    function applyFirst() {
-      const v = Number(firstInput.value);
-      if (Number.isInteger(v) && v >= 0 && v % 10 === 0) {
-        firstBad.value = false;
-        if (v !== state.first) commit({ first: v });
+    // Where tracking starts. The text box start and the *'s before the first draw follow from it.
+    const fromInput = ref(String(state.from));
+    const fromBad = ref(false);
+    watch(() => state.from, (v) => { fromInput.value = String(v); fromBad.value = false; });
+    function applyFrom() {
+      const v = Number(fromInput.value);
+      if (Number.isInteger(v) && v >= 1) {
+        fromBad.value = false;
+        if (v !== state.from) commit(startTracking(state, v));
       } else {
-        firstBad.value = true;
+        fromBad.value = true;
       }
     }
 
@@ -195,7 +196,7 @@ createApp({
 
     return {
       state, ta, scroller, known, cur, tracker, formatted, lines, pips, notes, cycleLabel, madeText, goldText, picksText, range,
-      firstInput, firstBad, applyFirst, startInput, applyStart, pickStart, startNote, add, undo, onInput,
+      fromInput, fromBad, applyFrom, startInput, applyStart, pickStart, startNote, add, undo, onInput,
       drive, syncText, driveText,
       driveConnect: sync.connect,
       driveDisconnect: sync.disconnect,
