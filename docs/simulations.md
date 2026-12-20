@@ -13,6 +13,7 @@ Each one is seeded, so the same command gives the same numbers. The model in `js
 | `sim/find-start.js` | How fast the log pins down the cycle start | [finding-the-cycle.md](finding-the-cycle.md) |
 | `sim/model-check.js` | Compares the model in `js/model.js` with `sim/cooldowns.js` over a grid of players and W | [model.md](model.md) |
 | `sim/best-w.js` | The best W for given draw times and cooldowns, from the model | [model.md](model.md) |
+| `sim/guide-table.js` | Runs the model over a grid of players and every W, for the page's strategy guide (`js/model-table.js`) | [model.md](model.md#using-it) |
 | `sim/common.js` | Shared pieces: the box, a seeded random source, statistics, options | |
 
 `test/start-odds.test.js` checks `sim/start-odds.js` against a brute-force calculation and against
@@ -100,6 +101,17 @@ node sim/find-start.js --w=0.1 --star=0.05    # with unsure and unseen draws
 
 Options: `--runs=400`, `--seed=1`, `--w` (chance a turquoise or blue is logged as `w`), `--star` (chance any
 draw is logged as `*`). Uses `js/tracker.js` for which starts fit and `sim/start-odds.js` for the odds.
+
+## sim/guide-table.js
+
+```sh
+node sim/guide-table.js
+```
+
+Writes `js/model-table.js`, which the page's strategy guide reads its predictions from: gold and draws a day
+from the model for every W from 0 to 91, for draw times of 45 seconds to 3 minutes every 15 seconds and every
+whole minute of cooldown from 1 h 30 min to 2 h. That's about 28,500 model runs, spread over the machine's
+cores with worker threads: about 25 minutes on 20 cores. Re-run it when the model or the game's rules change.
 
 ## Not modelled yet
 

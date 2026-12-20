@@ -7,9 +7,11 @@
 //               for each draw between first and from (see startTracking)
 //   updatedAt - the time of the last edit, in ms
 import { CYCLE, clean, mod, numbering } from './draws.js';
+import { cleanInputs } from './guide.js';
 
 const STORE_KEY = 'draw-log:v1';
 const PREFS_KEY = 'draw-log:prefs:v1';
+const GUIDE_KEY = 'draw-log:guide:v1';
 
 export function sanitize(d) {
   d = d && typeof d === 'object' ? d : {};
@@ -102,4 +104,14 @@ export function loadPrefs() {
 
 export function savePrefs(p) {
   try { localStorage.setItem(PREFS_KEY, JSON.stringify(pickPrefs(p))); return true; } catch (e) { return false; }
+}
+
+// The strategy guide's inputs (draw time, cooldown, W and the gold a day aimed for), for this browser
+// only. See INPUTS in guide.js.
+export function loadGuide() {
+  try { return cleanInputs(JSON.parse(localStorage.getItem(GUIDE_KEY))); } catch (e) { return cleanInputs(null); }
+}
+
+export function saveGuide(g) {
+  try { localStorage.setItem(GUIDE_KEY, JSON.stringify(cleanInputs(g))); return true; } catch (e) { return false; }
 }

@@ -217,6 +217,13 @@ Once you wait, waiting paces the slots and this lock-step breaks up, so it fades
 - **A longer cooldown lowers the most gold**, by about 15% from 1.5 to 2 hours, **and the W for it**.
 - **The 1.5-gold W falls fast with cooldown**, because there is less to spare above the target. Two pairs peak
   just below 1.5 (1.497 and 1.498).
+- **Gold a day steps down where a whole number of blue cooldowns fills the window**: 7 of 2 h, 8 of 1 h 45 min,
+  9 of 1 h 33 min. There the last round of slots comes free as the window closes, too late to use; a minute
+  shorter, it comes free in time. Gold a day can drop by 8% from one minute of cooldown to the next: always
+  waiting at 1 minute a draw, the simulation gives 1.012 gold a day at 1 h 59 min and 0.930 at 2 h (the model
+  0.999 and 0.927). With slower draws the step comes a minute or two earlier, as a slot is only used again at
+  the start of a draw. Two of the cooldowns in the table above, 1.75 and 2 hours, sit right on a step, so a
+  player a minute or two either side can do noticeably better or worse than their row.
 
 ## Using it
 
@@ -238,9 +245,15 @@ node sim/model-check.js --draws=2 --cooldowns=1.8 --waits=32,62
 node sim/cooldowns.js run --draw=2 --cooldown=1.8 --wait=40 # the simulation, same player
 ```
 
-One `model` call takes 0.2–0.4 seconds (longer for faster draws, which mean more steps); `bestW` makes 12–20
-of them, 1.5–8 seconds in all. On the page, run it in a Web Worker, or ship a precomputed table like the one
-above.
+One `model` call takes 0.2–2 seconds, depending on the machine (longer for faster draws, which mean more
+steps); `bestW` makes 12–20 of them. That's too slow to follow a slider, so the page's strategy guide reads a
+table instead. `node sim/guide-table.js` runs the model for every W from 0 to 91, for draw times of 45 seconds
+to 3 minutes every 15 seconds and for every whole minute of cooldown from 1 h 30 min to 2 h (every minute,
+because of the steps above), and writes `js/model-table.js`. `js/guide.js` reads it, interpolating between
+draw times in draws an hour. On the table's draw times it gives the model's results; between them it stays
+within 3% of the model (`test/guide.test.js`). Against the simulation, at 12 players off the table's draw
+times and W of 24, 40, 62 and 91, it was within 2.2% on gold a day and 5.1% on draws a day, about as close as
+the model itself.
 
 ## Limits
 

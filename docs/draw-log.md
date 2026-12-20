@@ -1,7 +1,8 @@
 # The draw log page: reference
 
 What each part of the page shows and how it works it out. The page's own **Help** panel covers the log
-in brief; for setting the page up, deploying it and Drive sync, see the [README](../README.md).
+in brief; for setting the page up, deploying it and Drive sync, see the [README](../README.md). The menu at
+the top left switches between the log and the strategy guide (see the README).
 
 ## The log
 

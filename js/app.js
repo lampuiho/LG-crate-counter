@@ -1,9 +1,10 @@
 // The page: wires the counting logic, browser storage and Drive sync to the template in index.html.
-import { createApp, reactive, ref, computed, nextTick, onMounted, watch } from 'https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.esm-browser.prod.js';
+import { createApp, reactive, ref, shallowRef, computed, nextTick, onMounted, watch } from 'https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.esm-browser.prod.js';
 import { KINDS, clean, format, lettersBefore, caretFor, analyze, numbering, lastCyclesStart } from './draws.js';
 import { track, startFits } from './tracker.js';
 import { buildLines, buildPips, buildNotes, cycleClasses, trackClasses, trackPips } from './render.js';
-import { loadLog, saveLog, pickLog, startTracking, trackedFrom, keepFrom, loadPrefs, savePrefs } from './store.js';
+import { loadLog, saveLog, pickLog, startTracking, trackedFrom, keepFrom, loadPrefs, savePrefs, loadGuide, saveGuide } from './store.js';
+import { INPUTS, ROUGH_BELOW, predict, choose, chartLayout, cleanInput, hoursText, minutesText, secondsText } from './guide.js';
 import { createDriveSync } from './sync.js';
 import { DRIVE_FILE_NAME } from './config.js';
 
@@ -18,6 +19,7 @@ function when(ts) {
     : `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${time}`;
 }
 const draws = (n) => `${n} draw${n === 1 ? '' : 's'}`;
+const fixed = (x, d = 2) => x.toFixed(d);
 
 createApp({
   setup() {
@@ -252,10 +254,141 @@ createApp({
       nextTick(() => helpTab.value && helpTab.value.focus());
     }
 
+    // ---- Pages ----
+
+    // Two pages in one: the log, and the strategy guide at #guide. The menu switches between them,
+    // and the browser's back and forward buttons do too.
+    const viewOf = () => (location.hash === '#guide' ? 'guide' : 'log');
+    const view = ref(viewOf());
+    const logTitle = ref(null);
+    const guideTitle = ref(null);
+    // On another page, focus goes to its title, so a screen reader starts reading there.
+    function go(v) {
+      closeMenu(false);
+      if (v === view.value) return;
+      history.pushState(null, '', v === 'guide' ? '#guide' : location.pathname + location.search);
+      view.value = v;
+      nextTick(() => { const t = v === 'guide' ? guideTitle.value : logTitle.value; if (t) t.focus({ preventScroll: true }); });
+    }
+    watch(view, (v) => { document.title = v === 'guide' ? 'Strategy guide · Draw log' : 'Draw log'; }, { immediate: true });
+    watch(view, (v) => {
+      window.scrollTo(0, 0);
+      if (v === 'guide') loadTable(); else nextTick(scrollToEnd);
+    });
+
+    // The menu: a drawer from the left. Like the help, opening it moves focus into it, and closing
+    // it moves focus back to the button that opened it, unless it closed to go to another page.
+    const menuOpen = ref(false);
+    const menuPanel = ref(null);
+    const menuClose = ref(null);
+    let menuFrom = null;
+    function openMenu(e) {
+      menuFrom = e && e.currentTarget;
+      menuOpen.value = true;
+      nextTick(() => menuClose.value && menuClose.value.focus());
+    }
+    function closeMenu(restore = true) {
+      if (!menuOpen.value) return;
+      menuOpen.value = false;
+      if (restore && menuFrom) nextTick(() => menuFrom.focus());
+    }
+    // Tab and Shift+Tab go round the menu's links and close button, not out to the page behind it.
+    function trapTab(e) {
+      const els = [...menuPanel.value.querySelectorAll('a[href], button')];
+      const i = els.indexOf(document.activeElement);
+      e.preventDefault();
+      els[(i + (e.shiftKey ? els.length - 1 : 1)) % els.length].focus();
+    }
+
+    // ---- Strategy guide ----
+
+    // Its inputs are kept in this browser. The predictions come from a table of the model's results
+    // (js/model-table.js, about 180 KB, 21 KB compressed), loaded the first time the guide opens.
+    const guide = reactive(loadGuide());
+    watch(guide, () => saveGuide(guide));
+    const table = shallowRef(null);
+    const tableError = ref(false);
+    let tableLoading = false;
+    function loadTable() {
+      if (table.value || tableLoading) return;
+      tableLoading = true;
+      import('./model-table.js').then((m) => { table.value = m.TABLE; }, () => { tableError.value = true; tableLoading = false; });
+    }
+    if (view.value === 'guide') loadTable();
+
+    // One prediction for each W from 0 to 91. They depend only on the draw time and cooldown, so
+    // moving W or the aim doesn't work them out again.
+    const points = computed(() => (table.value ? predict(table.value, guide) : null));
+    const at = computed(() => points.value && points.value[guide.W]);
+    const picks = computed(() => points.value && choose(points.value, guide.target));
+    const wHint = computed(() => {
+      if (guide.W === INPUTS.W.min) return 'Never wait for a slot: always draw on.';
+      if (guide.W === INPUTS.W.max) return 'Always wait for a slot: a full box is 91 points.';
+      return `Wait for a slot once the box is down to ${guide.W} points or fewer.`;
+    });
+    // A number typed in is taken when it's entered, put in range and on its step; anything else puts
+    // back what was there.
+    function setInput(key, e) {
+      guide[key] = cleanInput(key, e.target.value, guide[key]);
+      e.target.value = String(guide[key]);
+    }
+    const firstInput = ref(null);
+    function toCalc() {
+      const el = firstInput.value;
+      if (!el) return;
+      el.closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.focus({ preventScroll: true });
+    }
+    // A table of every 4th W from 16, with the two good choices and the W in use.
+    const tableRows = computed(() => {
+      const p = points.value;
+      if (!p) return [];
+      const ws = new Set([guide.W, INPUTS.W.max]);
+      for (let W = ROUGH_BELOW; W < INPUTS.W.max; W += 4) ws.add(W);
+      if (picks.value) { ws.add(picks.value.most.W); if (picks.value.target) ws.add(picks.value.target.W); }
+      return [...ws].sort((a, b) => a - b).map((W) => p[W]);
+    });
+
+    // The chart follows its box's width. Pointing at it shows that W's numbers above it; tapping or
+    // dragging across it sets W.
+    const chartBox = ref(null);
+    const chartWidth = ref(0);
+    const hoverW = ref(null);
+    const layout = computed(() => (points.value && chartWidth.value > 0
+      ? chartLayout(points.value, { width: chartWidth.value, target: guide.target, windowHours: table.value.windowHours })
+      : null));
+    const shown = computed(() => points.value && points.value[hoverW.value ?? guide.W]);
+    const chartLabel = computed(() => {
+      const c = picks.value;
+      return c ? `Gold a day and hours of drawing a day for each W. The most gold, ${fixed(c.most.gold)} a day, is at W ${c.most.W}; drawing falls as W rises.` : '';
+    });
+    let dragging = false;
+    const wFrom = (e) => layout.value.wAt(e.clientX - e.currentTarget.getBoundingClientRect().left);
+    function chartDown(e) {
+      if (!layout.value || e.button > 0) return;
+      dragging = true;
+      if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+      guide.W = hoverW.value = wFrom(e);
+    }
+    function chartMove(e) {
+      if (!layout.value) return;
+      hoverW.value = wFrom(e);
+      if (dragging) guide.W = hoverW.value;
+    }
+    function chartUp() { dragging = false; }
+    function chartLeave() { dragging = false; hoverW.value = null; }
+
     onMounted(() => {
+      window.addEventListener('popstate', () => { closeMenu(false); view.value = viewOf(); });
+      if (window.ResizeObserver) {
+        new ResizeObserver(([entry]) => { chartWidth.value = Math.floor(entry.contentRect.width); }).observe(chartBox.value);
+      }
       window.addEventListener('keydown', (e) => {
-        // While the help is open, keys don't log draws behind it; Escape closes it.
+        // While the menu or the help is open, keys don't log draws behind it; Escape closes it.
+        if (menuOpen.value) { if (e.key === 'Escape') closeMenu(); return; }
         if (helpOpen.value) { if (e.key === 'Escape') closeHelp(); return; }
+        // Nor on the guide.
+        if (view.value !== 'log') return;
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         const tag = document.activeElement && document.activeElement.tagName;
         if (tag === 'TEXTAREA' || tag === 'INPUT') return;
@@ -266,6 +399,10 @@ createApp({
     });
 
     return {
+      view, go, logTitle, guideTitle, menuOpen, menuPanel, menuClose, openMenu, closeMenu, trapTab,
+      guide, INPUTS, ROUGH_BELOW, tableError, points, at, picks, wHint, setInput, firstInput, toCalc, tableRows,
+      chartBox, hoverW, layout, shown, chartLabel, chartDown, chartMove, chartUp, chartLeave,
+      fixed, hoursText, minutesText, secondsText,
       state, prefs, ta, scroller, known, cur, tracker, formatted, lines, pips, notes, cycleLabel, madeText, goldText, picksText, range,
       fromInput, fromBad, applyFrom, startInput, applyStart, pickStart, startNote, altKeys, add, undo, onInput,
       KEEP_CYCLES, keepAt, keepLastCycles,

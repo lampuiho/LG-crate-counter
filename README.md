@@ -1,6 +1,7 @@
 # Draw log
 
-A static page for logging crate draws and working out what's left in the current 70-draw cycle.
+A static page for logging crate draws and working out what's left in the current 70-draw cycle, with a
+strategy guide that says when to announce and what that gets you a day.
 No build step: GitHub Pages serves the files as they are.
 
 How it works, the announcing strategy, a mathematical model of it and the simulations behind it are in
@@ -38,6 +39,25 @@ to remove.
 On a wide screen the page fits the window without scrolling: the log takes the height left by the settings above
 it and the notes under it (up to 15 lines) and scrolls inside.
 
+## The strategy guide
+
+The menu at the top left switches between the log and the **Strategy guide** (at `#guide`, so the browser's back
+button goes between them too). On a phone the menu button sits before the page's title and moves it over; from
+1000px wide, where there's room beside the page, it sits in the window's corner instead.
+
+The guide explains the announcing strategy in plain words, without the maths, and predicts what it gets you a
+day: set your draw time, your blue cooldown, your W and the gold a day you're aiming for, and it shows gold a
+day, drawing time, draws a day and draws per gold, the W for the most gold and the W that reaches your aim with
+the least drawing (with a button to use either). A chart shows gold a day and hours of drawing for every W; tap
+or drag across it to set W. The inputs are kept in this browser only, not in the log or on Drive. Keys don't log
+draws while the guide is showing.
+
+The predictions come from the model in `js/model.js` ([docs/model.md](docs/model.md)), worked out ahead by
+`node sim/guide-table.js` into `js/model-table.js` for every W, draw times from 45 seconds to 3 minutes every
+15 seconds, and every whole minute of cooldown from 1 h 30 min to 2 h. The page loads that table (about 180 KB,
+21 KB compressed) the first time the guide opens and interpolates between its draw times, so it answers at
+once. Re-run the script if the model or the game's rules change.
+
 ## Files
 
 | File | What it does |
@@ -54,8 +74,10 @@ it and the notes under it (up to 15 lines) and scrolls inside.
 | `js/config.js` | Settings; reads the Google client ID from `js/env.js` |
 | `js/env.js` | The Google client ID. **Not in git**: the deploy writes it (see below) |
 | `.github/workflows/pages.yml` | Publishes the site to GitHub Pages |
-| `js/model.js` | A model of the announcing strategy for any draw time and cooldown (`docs/model.md`). Pure functions, not used by the page yet |
-| `test/` | Unit tests for the pure modules (`draws`, `tracker`, `render`, `store`, `model`, `sim/start-odds`) |
+| `js/model.js` | A model of the announcing strategy for any draw time and cooldown (`docs/model.md`). Pure functions; the page uses it through the table below |
+| `js/model-table.js` | The model's results for a grid of players and every W, made by `sim/guide-table.js`. Don't edit it by hand |
+| `js/guide.js` | The strategy guide's predictions from that table, its inputs and its chart's layout. Pure functions |
+| `test/` | Unit tests for the pure modules (`draws`, `tracker`, `render`, `store`, `model`, `guide`, `sim/start-odds`) |
 | `docs/` | How the page works, the strategy, the model and the simulations, in Markdown |
 | `sim/` | The simulations behind the strategy. Node scripts, not part of the site (see `docs/simulations.md`) |
 | `package.json` | Only there to run the tests; the site has no dependencies |
@@ -111,8 +133,9 @@ The tests use Node's built-in test runner, so there is nothing to install. With 
 npm test
 ```
 
-They cover the counting logic, the cycle-start search and odds, the log rendering, browser storage and the
-strategy model (including a check against the simulation, which takes about 20 seconds).
+They cover the counting logic, the cycle-start search and odds, the log rendering, browser storage, the
+strategy model (including a check against the simulation, which takes about 20 seconds) and the guide's
+predictions (checked against the model).
 The random tests use a fixed seed, so a failure repeats every run.
 The page itself (`app.js`, Vue, Drive sync) isn't unit tested.
 

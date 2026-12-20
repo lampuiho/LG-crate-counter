@@ -11,10 +11,16 @@
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
-<div id="app" class="app" v-cloak>
+<div id="app" v-cloak>
+<div class="app log" v-show="view === 'log'">
   <div class="side">
     <header>
-      <h1>Draw log</h1>
+      <div class="title">
+        <button class="menu-btn" @click="openMenu" aria-controls="menu" :aria-expanded="String(menuOpen)" aria-label="Menu" title="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <h1 ref="logTitle" tabindex="-1">Draw log</h1>
+      </div>
       <div class="status">
         <span class="sync">{{ syncText }}</span>
         <button v-if="drive.mode === 'expired'" class="link" @click="driveConnect">Reconnect Drive</button>
@@ -158,6 +164,234 @@
       <li>Once the cycle start is set, <b>Keep only the last 2 cycles</b>, beside the draw numbers above the log, removes the older draws, to keep the log short. The draws before it are gone for good, from Google Drive too when it’s connected.</li>
     </ul>
   </aside>
+</div>
+<!-- The strategy guide: the strategy in plain words, and what it gets a player a day for their own draw
+     time, cooldown and W, from the model's table (js/guide.js). -->
+<div class="app guide" v-show="view === 'guide'">
+  <div class="g-side">
+    <header>
+      <div class="title">
+        <button class="menu-btn" @click="openMenu" aria-controls="menu" :aria-expanded="String(menuOpen)" aria-label="Menu" title="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <h1 ref="guideTitle" tabindex="-1">Strategy guide</h1>
+      </div>
+    </header>
+
+    <section class="panel g-calc" aria-labelledby="calc-title">
+      <h2 id="calc-title">Your numbers</h2>
+      <div class="field">
+        <label for="g-draw">One draw takes <span class="dim">{{ secondsText(guide.drawSeconds) }}</span></label>
+        <span class="num"><input ref="firstInput" type="number" inputmode="numeric" :min="INPUTS.drawSeconds.min" :max="INPUTS.drawSeconds.max" :step="INPUTS.drawSeconds.step" :value="guide.drawSeconds" @change="setInput('drawSeconds', $event)" aria-label="Seconds one draw takes"> s</span>
+        <input id="g-draw" type="range" :min="INPUTS.drawSeconds.min" :max="INPUTS.drawSeconds.max" :step="INPUTS.drawSeconds.step" v-model.number="guide.drawSeconds">
+      </div>
+      <div class="field">
+        <label for="g-cool">Blue cooldown <span class="dim">{{ minutesText(guide.cooldownMinutes) }}</span></label>
+        <span class="num"><input type="number" inputmode="numeric" :min="INPUTS.cooldownMinutes.min" :max="INPUTS.cooldownMinutes.max" :step="INPUTS.cooldownMinutes.step" :value="guide.cooldownMinutes" @change="setInput('cooldownMinutes', $event)" aria-label="Blue cooldown in minutes"> min</span>
+        <input id="g-cool" type="range" :min="INPUTS.cooldownMinutes.min" :max="INPUTS.cooldownMinutes.max" :step="INPUTS.cooldownMinutes.step" v-model.number="guide.cooldownMinutes">
+      </div>
+      <div class="field">
+        <label for="g-w">Your W</label>
+        <span class="num"><input type="number" inputmode="numeric" :min="INPUTS.W.min" :max="INPUTS.W.max" :step="INPUTS.W.step" :value="guide.W" @change="setInput('W', $event)" aria-label="W, in points"> points</span>
+        <input id="g-w" type="range" :min="INPUTS.W.min" :max="INPUTS.W.max" :step="INPUTS.W.step" v-model.number="guide.W" aria-describedby="g-w-hint">
+        <p id="g-w-hint" class="hint">{{ wHint }}</p>
+      </div>
+      <div class="field">
+        <label for="g-aim">Aim for</label>
+        <span class="num"><input type="number" inputmode="decimal" :min="INPUTS.target.min" :max="INPUTS.target.max" :step="INPUTS.target.step" :value="guide.target" @change="setInput('target', $event)" aria-label="Gold a day to aim for"> gold a day</span>
+        <input id="g-aim" type="range" :min="INPUTS.target.min" :max="INPUTS.target.max" :step="INPUTS.target.step" v-model.number="guide.target">
+      </div>
+    </section>
+
+    <section class="panel g-result" aria-labelledby="result-title">
+      <h2 id="result-title" class="sr-only">What to expect</h2>
+      <template v-if="at">
+        <div aria-live="polite">
+          <div class="big">{{ fixed(at.gold) }}</div>
+          <div class="big-label">gold a day, on average, at W {{ guide.W }}</div>
+        </div>
+        <dl class="facts">
+          <div><dt>Drawing a day</dt><dd>{{ hoursText(at.drawingHours) }}</dd></div>
+          <div><dt>Draws a day</dt><dd>{{ Math.round(at.draws) }}</dd></div>
+          <div><dt>Draws per gold</dt><dd>{{ Math.round(at.drawsPerGold) }}</dd></div>
+        </dl>
+        <p v-if="guide.W < ROUGH_BELOW" class="warn">Below W {{ ROUGH_BELOW }} the model is rough: these can be out by a quarter either way.</p>
+      </template>
+      <p v-else-if="tableError" class="warn">Couldn’t load the predictions. Check the connection and reload the page.</p>
+      <p v-else class="hint">Loading the predictions…</p>
+    </section>
+
+    <section v-if="picks" class="panel g-best" aria-labelledby="best-title">
+      <h2 id="best-title">Good choices for you</h2>
+      <div class="choice">
+        <div>
+          <b>Most gold: W {{ picks.most.W }}</b>
+          <span class="dim">{{ fixed(picks.most.gold) }} gold a day for {{ hoursText(picks.most.drawingHours) }} of drawing</span>
+        </div>
+        <button class="btn" @click="guide.W = picks.most.W" :disabled="guide.W === picks.most.W">{{ guide.W === picks.most.W ? 'In use' : `Use ${picks.most.W}` }}</button>
+      </div>
+      <div v-if="picks.target" class="choice">
+        <div>
+          <b>{{ guide.target }} a day, least drawing: W {{ picks.target.W }}</b>
+          <span class="dim">{{ fixed(picks.target.gold) }} gold a day for {{ hoursText(picks.target.drawingHours) }} of drawing</span>
+        </div>
+        <button class="btn" @click="guide.W = picks.target.W" :disabled="guide.W === picks.target.W">{{ guide.W === picks.target.W ? 'In use' : `Use ${picks.target.W}` }}</button>
+      </div>
+      <p v-else class="hint">{{ guide.target }} gold a day is out of reach with this draw time and cooldown: the most is {{ fixed(picks.most.gold) }}.</p>
+    </section>
+  </div>
+
+  <div class="g-main">
+    <section class="prose g-rule" aria-labelledby="rule-title">
+      <h2 id="rule-title">The strategy in a minute</h2>
+      <p>The box holds 70 balls: 56 blue, 10 turquoise, 3 purple and 1 gold. After the 70th draw it quietly
+        refills with the same 70. So every 70 draws, a <b>cycle</b>, hold exactly one gold, and if you know
+        what has come out, you know what’s left. That’s what the <button class="link" @click="go('log')">draw log</button> keeps track of.</p>
+      <p>A ball only counts if you <b>announce</b> before you draw it, and only inside the day’s 14-hour window.
+        You have 6 slots to announce with. Each announcement keeps its slot busy for a while, depending on the
+        ball: a blue for the cooldown, a turquoise twice as long, a purple three times and the gold six times.</p>
+
+      <h3>Points left</h3>
+      <p>Score the balls still in the box by how long each would keep a slot busy: 1 point for a blue, 2 for a
+        turquoise, 3 for a purple and 6 for the gold. A full box is 91 points, and the draw log shows the count
+        as <b>Points left</b>.</p>
+      <p>The fewer points left, the better the time to announce: you get more chance of the gold for each hour
+        a slot is busy.</p>
+
+      <h3>What to do</h3>
+      <p>While the gold is still in the box:</p>
+      <ol class="steps">
+        <li><b>A slot is free: announce.</b></li>
+        <li><b>All 6 slots are busy:</b> with more than <b class="wv">{{ guide.W }}</b> points left, keep
+          drawing without announcing. With <b class="wv">{{ guide.W }}</b> or fewer, stop and come back when a
+          slot frees up.</li>
+        <li><b>No slot frees up before today’s window closes: stop for the day.</b> Every slot is free again by
+          morning, and the box is still where you left it.</li>
+      </ol>
+      <p>Once the gold is out, draw the rest of the cycle without announcing, whenever it suits you.</p>
+      <p class="note"><b class="wv">{{ guide.W }}</b> is your <b>W</b>, the one number you choose.
+        Change it under <button class="link" @click="toCalc">Your numbers</button> to see what each choice gets you.</p>
+    </section>
+
+    <section class="prose g-chart" aria-labelledby="chart-title">
+      <h2 id="chart-title">Choosing W</h2>
+      <p>A low W means less waiting and more drawing: more gold, up to a point, for more hours. A high W means
+        more waiting: fewer hours, and each gold takes fewer draws, but less gold a day.</p>
+      <div class="panel chart">
+        <p v-if="shown" class="readout"><b>W {{ shown.W }}</b>: {{ fixed(shown.gold) }} gold a day,
+          {{ hoursText(shown.drawingHours) }} of drawing</p>
+        <div ref="chartBox" class="chart-box">
+          <svg v-if="layout" :width="layout.width" :height="layout.height" :viewBox="`0 0 ${layout.width} ${layout.height}`"
+            role="img" :aria-label="chartLabel"
+            @pointerdown="chartDown" @pointermove="chartMove" @pointerup="chartUp" @pointercancel="chartLeave" @pointerleave="chartLeave">
+            <g v-for="pn in layout.panels" :key="pn.key">
+              <text class="ch-title" :x="layout.left" :y="pn.titleY">{{ pn.title }}</text>
+              <rect class="ch-rough" :x="layout.rough.x0" :y="pn.top" :width="layout.rough.x1 - layout.rough.x0" :height="pn.bottom - pn.top"/>
+              <g v-for="t in pn.ticks" :key="t.label">
+                <line class="ch-grid" :x1="layout.left" :x2="layout.right" :y1="t.y" :y2="t.y"/>
+                <text class="ch-tick" :x="layout.left - 6" :y="t.y + 4" text-anchor="end">{{ t.label }}</text>
+              </g>
+              <template v-if="pn.ref">
+                <line class="ch-ref" :x1="layout.left" :x2="layout.right" :y1="pn.ref.y" :y2="pn.ref.y"/>
+                <text class="ch-tick" :x="layout.right" :y="pn.ref.y - 5" text-anchor="end">{{ pn.ref.label }}</text>
+              </template>
+              <path class="ch-line" :class="pn.key" :d="pn.path"/>
+            </g>
+            <text class="ch-tick" :x="(layout.rough.x0 + layout.rough.x1) / 2" :y="layout.panels[0].top + 12" text-anchor="middle">rough</text>
+            <g v-for="t in layout.xTicks" :key="t.x">
+              <line class="ch-axis" :x1="t.x" :x2="t.x" :y1="layout.axisY" :y2="layout.axisY + 4"/>
+              <text v-if="t.label" class="ch-tick" :x="t.x" :y="layout.axisY + 16" text-anchor="middle">{{ t.label }}</text>
+            </g>
+            <text class="ch-tick" :x="(layout.left + layout.right) / 2" :y="layout.axisTitleY" text-anchor="middle">W, in points</text>
+            <line v-if="hoverW != null && hoverW !== guide.W" class="ch-hover" :x1="layout.x(hoverW)" :x2="layout.x(hoverW)" :y1="layout.panels[0].top" :y2="layout.axisY"/>
+            <line class="ch-mark" :x1="layout.x(guide.W)" :x2="layout.x(guide.W)" :y1="layout.panels[0].top" :y2="layout.axisY"/>
+            <circle v-for="pn in layout.panels" :key="'d' + pn.key" class="ch-dot" :class="pn.key" :cx="layout.x(guide.W)" :cy="pn.at(guide.W)" r="4.5"/>
+          </svg>
+        </div>
+        <p class="hint">Tap or drag across the chart to set W. In the grey band, below W {{ ROUGH_BELOW }}, the model is rough.</p>
+      </div>
+      <ul v-if="picks && points">
+        <li>The most gold, {{ fixed(picks.most.gold) }} a day, comes at W {{ picks.most.W }}, for
+          {{ hoursText(picks.most.drawingHours) }} of drawing. Going lower only adds drawing.</li>
+        <li>Always waiting (W 91) catches every gold the box gives you, one in every 70 draws, but your 6 slots
+          then hold you to about {{ fixed(points[INPUTS.W.max].gold) }} a day.</li>
+      </ul>
+      <details v-if="points" class="table-view">
+        <summary>The chart as a table</summary>
+        <table>
+          <thead><tr><th scope="col">W</th><th scope="col">Gold a day</th><th scope="col">Drawing a day</th><th scope="col">Draws per gold</th></tr></thead>
+          <tbody>
+            <tr v-for="p in tableRows" :key="p.W" :class="{ cur: p.W === guide.W }">
+              <th scope="row">{{ p.W }}</th><td>{{ fixed(p.gold) }}</td><td>{{ hoursText(p.drawingHours) }}</td><td>{{ Math.round(p.drawsPerGold) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
+    </section>
+
+    <section class="prose g-why" aria-labelledby="why-title">
+      <h2 id="why-title">Why it works</h2>
+      <ul>
+        <li><b>A free slot is always worth using.</b> A slot left idle wins nothing, so even a long shot early
+          in a cycle beats leaving it. Holding slots back for later never paid in the simulations.</li>
+        <li><b>Early in a cycle, drawing on costs little.</b> With 60 or more balls left, any one draw is very
+          unlikely to be the gold, so letting a few go by unannounced gives up very little. It also gets you to
+          the end of the cycle sooner, where announcing is worth far more.</li>
+        <li><b>Late in a cycle, waiting pays.</b> With few balls left, every draw is a real chance at the gold,
+          so it’s worth waiting for a slot rather than letting one go by. Slots tend to free up in a run, often
+          enough to see the cycle out.</li>
+        <li><b>The night is free waiting.</b> Every slot is free again by morning. If you run out of slots late
+          in a cycle, stopping means you start the next day with all 6 slots on a box that’s close to its gold.</li>
+        <li><b>Points beat counting balls.</b> Turquoise and purple keep slots busy longer, so a cycle whose
+          turquoise and purple came out early gets good sooner than its number of balls suggests. Points left
+          take that into account.</li>
+      </ul>
+    </section>
+
+    <section class="prose g-know" aria-labelledby="know-title">
+      <h2 id="know-title">Good to know</h2>
+      <ul>
+        <li><b>These are averages over many days.</b> Single days vary: for a player at 1 min 30 s a draw and
+          a 1 h 36 min cooldown, playing W 62, about half of days give 1 gold, a third give 2, one in twelve
+          gives 3, and one in thirty gives none.</li>
+        <li><b>A minute of cooldown can matter.</b> Gold a day drops by up to 8% where a whole number of
+          cooldowns just fills the 14-hour window: at 2 hours (7 of them), 1 h 45 min (8) and about 1 h 33 min
+          (9), or a minute or two under those with slow draws. Just under, the last round of slots frees up in
+          time to use; at them, it frees up as the window closes.</li>
+        <li><b>You need to know where the cycle starts</b>, to know what’s left. If you don’t, the draw log
+          works it out from your draws.</li>
+        <li><b>Only the gold counts here.</b> Turquoise and purple won along the way are a bonus, but they keep
+          slots busy longer.</li>
+        <li><b>Where the numbers come from.</b> A model of the game for the current rules (6 slots, a 14-hour
+          window, every draw taking the same time), checked against thousands of simulated days: from W 24 up
+          it agrees with them to within about 3% on gold a day and 5% on drawing. Draw times from {{ secondsText(INPUTS.drawSeconds.min) }} to
+          {{ secondsText(INPUTS.drawSeconds.max) }} and cooldowns from {{ minutesText(INPUTS.cooldownMinutes.min) }}
+          to {{ minutesText(INPUTS.cooldownMinutes.max) }} are covered.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<!-- The menu: a drawer from the left, opened from the button by each page's title, to switch pages. -->
+<div class="drawer-backdrop" :class="{ open: menuOpen }" @click="closeMenu" aria-hidden="true"></div>
+<aside id="menu" ref="menuPanel" class="drawer" :class="{ open: menuOpen }" role="dialog" aria-modal="true" aria-labelledby="menu-title" @keydown.tab="trapTab">
+  <div class="drawer-head">
+    <h2 id="menu-title">Menu</h2>
+    <button ref="menuClose" class="icon" @click="closeMenu" aria-label="Close menu" title="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <nav aria-label="Pages">
+    <a class="nav-item" href="./" :aria-current="view === 'log' ? 'page' : null" @click.prevent="go('log')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>
+      <span><b>Draw log</b><span class="dim">Log your draws and see what’s left in the box</span></span>
+    </a>
+    <a class="nav-item" href="#guide" :aria-current="view === 'guide' ? 'page' : null" @click.prevent="go('guide')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C9.5 4.8 6 4.5 3 5.5v13c3-1 6.5-.7 9 1 2.5-1.7 6-2 9-1v-13c-3-1-6.5-.7-9 1z"/><path d="M12 6.5v13"/></svg>
+      <span><b>Strategy guide</b><span class="dim">When to announce, and what you can expect a day</span></span>
+    </a>
+  </nav>
+</aside>
 </div>
 </body>
 </html>
