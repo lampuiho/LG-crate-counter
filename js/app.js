@@ -102,12 +102,12 @@ createApp({
 
     const driveText = computed(() => {
       const account = drive.email ? `${drive.email}’s` : 'your';
+      // Not connected, the button says it all.
       switch (drive.mode) {
-        case 'off': return 'Keep this log in your Google Drive to carry on from another device. Draws are still saved in this browser first.';
         case 'connecting': return 'Connecting to Google Drive…';
         case 'syncing':
-        case 'synced': return `Saved as “${DRIVE_FILE_NAME}” in ${account} Drive.` + (drive.lastSync ? ` Last synced ${when(drive.lastSync)}.` : '');
-        case 'expired': return 'Google sign-in lasts an hour. Draws since then are saved in this browser and go to Drive when you reconnect.';
+        case 'synced': return `Saved as “${DRIVE_FILE_NAME}” in ${account} Google Drive.` + (drive.lastSync ? ` Last synced ${when(drive.lastSync)}.` : '');
+        case 'expired': return 'Google sign-in lasts an hour. Newer draws are saved in this browser until you reconnect.';
         case 'offline': return 'Can’t reach Google Drive. Draws are saved in this browser and go to Drive when it’s back.';
         case 'error': return 'Draws are saved in this browser, but not in Drive.';
         case 'conflict': {

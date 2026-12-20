@@ -121,7 +121,8 @@ browser to sign in. That's how Google's browser sign-in works: the ID only works
 
 ### How it behaves
 
-- **Connect Google Drive** is at the bottom of the log. The log is kept in `Draw log.json` in My Drive.
+- **Connect and save progress on Google Drive** is under the keys (at the bottom of the page on a phone).
+  The log is kept in `Draw log.json` in My Drive.
   The page can only see files it created, nothing else in the Drive.
 - Every draw is saved in the browser first, then uploaded to Drive about a second later.
   Other devices pick up changes within 30 seconds, or straight away when you switch back to their tab.

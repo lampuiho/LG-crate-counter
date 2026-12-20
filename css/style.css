@@ -316,19 +316,12 @@ h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
 .notes li.e { color: var(--err); }
 .legend { margin: 0; font-size: 13px; color: var(--muted); max-width: 60ch; }
 
-/* Google Drive sync */
-.drive {
-  display: grid;
-  gap: 12px;
-  padding: 14px 16px;
-  background: var(--surface);
-  border-radius: 16px;
-  scroll-margin-top: 16px;
-}
-.drive h2 { margin: 0; font-size: 15px; font-weight: 600; }
-.drive p { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); max-width: 60ch; }
+/* Google Drive sync: one button until it's connected, then a line of status and its buttons */
+.drive { display: grid; gap: 10px; scroll-margin-top: 16px; }
+.drive p { margin: 0; font-size: 13.5px; color: var(--muted); max-width: 60ch; }
 .drive p.bad { color: var(--err); }
 .drive-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn.wide { width: 100%; min-height: 48px; }
 .btn {
   min-height: 40px;
   padding: 6px 14px;
@@ -341,6 +334,11 @@ h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
 .btn:disabled { opacity: .45; cursor: default; }
 
 @media (max-width: 859px) {
+  /* One column. The left column's parts join it, so the Drive section can go to the bottom of the
+     page instead of between the counts and the log. */
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .side { display: contents; }
+  .drive { order: 1; }
   /* One row along the bottom: the switch between the two rows of keys, a row of keys, and undo.
      The switch is at the far end from undo, as it's tapped twice for every w, * or e. */
   .controls {
