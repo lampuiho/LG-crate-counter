@@ -1,6 +1,6 @@
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitize, pickLog, sameLog, loadLog, saveLog, startTracking } from '../js/store.js';
+import { sanitize, pickLog, sameLog, loadLog, saveLog, startTracking, loadPrefs, savePrefs } from '../js/store.js';
 
 describe('sanitize', () => {
   test('an empty or broken log starts with the cycle start unknown', () => {
@@ -90,6 +90,17 @@ describe('browser storage', () => {
     const log = { seq: '**btw*e', start: null, first: 30, from: 33, updatedAt: 99 };
     assert.equal(saveLog(log), true);
     assert.deepEqual(loadLog(), log);
+  });
+
+  test('keeps this browser’s settings apart from the log', () => {
+    const store = new Map();
+    globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
+    assert.deepEqual(loadPrefs(), { ignoreW: false });
+    assert.equal(savePrefs({ ignoreW: true, extra: 1 }), true);
+    assert.deepEqual(loadPrefs(), { ignoreW: true });
+    assert.deepEqual(loadLog(), { seq: '', start: null, first: 0, from: 1, updatedAt: 0 });
+    store.set('draw-log:prefs:v1', 'not json');
+    assert.deepEqual(loadPrefs(), { ignoreW: false });
   });
 
   test('without storage, saving reports failure and loading starts empty', () => {

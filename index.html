@@ -30,7 +30,7 @@
         <div class="big">{{ cur.left }}</div>
         <div class="big-label">{{ cur.left === 1 ? 'ball left' : 'balls left' }} in draws {{ cycleLabel }}</div>
         <div class="gold-line" :class="cur.goldState">{{ goldText }}</div>
-        <p v-if="cur.errors.length" class="warn">This cycle doesn’t add up. See the note under the log.</p>
+        <p v-if="cur.errors.length" class="warn">This cycle doesn’t add up.{{ prefs.ignoreW ? '' : ' See the note under the log.' }}</p>
       </div>
       <div v-else class="count">
         <div class="big">{{ tracker.count }}</div>
@@ -103,10 +103,15 @@
       </div>
     </div>
 
+    <label v-if="known" class="check">
+      <input type="checkbox" v-model="prefs.ignoreW">
+      Don’t work out the w’s or show notes
+    </label>
+
     <ul class="notes" v-if="notes.length">
       <li v-for="n in notes" :key="n.key" :class="{ e: n.err }">{{ n.text }}</li>
     </ul>
-    <p class="legend">Edit the log to fix mistakes. Type <b>w</b> for a draw you’re unsure was turquoise or blue; it takes the right colour once the cycle’s counts settle it. Type <b>*</b> for a draw you didn’t see at all, for example to fill the start of a cycle. Type <b>e</b> for an extra draw from outside the pool: it counts as a draw but takes nothing from the box, so it’s in no cycle. The first draw of each cycle is highlighted.
+    <p class="legend">Edit the log to fix mistakes. Type <b>w</b> for a draw you’re unsure was turquoise or blue; it takes the right colour once the cycle’s counts settle it, unless you tick the box to stop working them out (say once the gold is out and the rest of the cycle isn’t worth logging carefully). Type <b>*</b> for a draw you didn’t see at all, for example to fill the start of a cycle. Type <b>e</b> for an extra draw from outside the pool: it counts as a draw but takes nothing from the box, so it’s in no cycle. The first draw of each cycle is highlighted.
       Don’t know where the cycle starts? Leave it empty: the box counts the places it could start, and once fewer than 6 are left side by side they’re highlighted in the log.</p>
 
     <section v-if="drive.enabled" id="drive" class="drive" aria-live="polite">

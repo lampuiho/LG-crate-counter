@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { analyze } from '../js/draws.js';
 import { track } from '../js/tracker.js';
-import { cycleClasses, trackClasses, buildLines, buildPips, trackPips, buildNotes } from '../js/render.js';
+import { cycleClasses, trackClasses, buildLines, buildPips, trackPips, buildNotes, MAX_ERROR_NOTES } from '../js/render.js';
 import { FULL_CYCLE } from './helpers.js';
 
 const classesOf = (seq, first, classOf) => [...seq].map((ch, i) => classOf(ch, first + i + 1).split(' '));
@@ -28,6 +28,13 @@ describe('cycleClasses', () => {
     const seq = 'g' + 'ppp' + 't'.repeat(9) + 'w' + 'b'.repeat(56);
     const cls = cycleClasses(analyze(seq, 1, 0))('w', 14);
     assert.equal(cls, 'c-t inf');
+  });
+
+  test('w’s stay w’s when they aren’t to be worked out', () => {
+    const seq = 'g' + 'ppp' + 't'.repeat(9) + 'w' + 'b'.repeat(56);
+    assert.equal(cycleClasses(analyze(seq, 1, 0), false)('w', 14), 'c-w');
+    // Errors still show.
+    assert.deepEqual(classesOf('gg', 0, cycleClasses(analyze('gg', 1, 0), false)), [['c-g', 'cs', 'err'], ['c-g', 'err']]);
   });
 
   test('an e is in no cycle: it never starts one or shares its errors', () => {
@@ -107,10 +114,38 @@ describe('buildNotes', () => {
     assert.deepEqual(notes.map((n) => [n.err, n.text]), [[true, 'Draws 1–70: 2 gold, but a cycle has only 1.']]);
   });
 
+  // A finished cycle whose 2 w's must be one of each, and one with too many gold.
+  const SPLIT = 'g' + 'ppp' + 't'.repeat(9) + 'b'.repeat(55) + 'ww';
+  const BAD = 'gg' + 'ppp' + 't'.repeat(9) + 'b'.repeat(55) + 'w';
+
   test('says when w’s are split but the counts can’t say which', () => {
-    const notes = buildNotes(analyze('g' + 'ppp' + 't'.repeat(9) + 'b'.repeat(55) + 'ww', 1, 0));
+    const notes = buildNotes(analyze(SPLIT, 1, 0));
     assert.deepEqual(notes.map((n) => [n.err, n.text]),
-      [[false, 'Draws 1–70: 1 of the 2 w’s are turquoise, but the counts can’t say which.']]);
+      [[false, 'The counts can’t say which w’s are turquoise in draws 1–70.']]);
+  });
+
+  test('sums up every cycle with split w’s in one line', () => {
+    assert.deepEqual(buildNotes(analyze(SPLIT.repeat(3), 1, 0)).map((n) => n.text),
+      ['The counts can’t say which w’s are turquoise in draws 1–70, 71–140 and 141–210.']);
+    assert.deepEqual(buildNotes(analyze(SPLIT.repeat(2), 1, 0)).map((n) => n.text),
+      ['The counts can’t say which w’s are turquoise in draws 1–70 and 71–140.']);
+    assert.deepEqual(buildNotes(analyze(SPLIT.repeat(9), 1, 0)).map((n) => n.text),
+      ['The counts can’t say which w’s are turquoise in 9 cycles, the latest draws 561–630.']);
+  });
+
+  test('lists cycles that don’t add up first, newest first, then the summary', () => {
+    const notes = buildNotes(analyze(SPLIT + BAD + SPLIT, 1, 0));
+    assert.deepEqual(notes.map((n) => [n.err, n.text]), [
+      [true, 'Draws 71–140: 2 gold, but a cycle has only 1.'],
+      [false, 'The counts can’t say which w’s are turquoise in draws 1–70 and 141–210.'],
+    ]);
+  });
+
+  test('notes at most a few cycles that don’t add up', () => {
+    const notes = buildNotes(analyze(BAD.repeat(MAX_ERROR_NOTES + 3), 1, 0));
+    assert.equal(notes.length, MAX_ERROR_NOTES);
+    assert.ok(notes.every((n) => n.err));
+    assert.equal(notes[0].text, `Draws ${70 * (MAX_ERROR_NOTES + 2) + 1}–${70 * (MAX_ERROR_NOTES + 3)}: 2 gold, but a cycle has only 1.`);
   });
 
   test('names cycles by draw number, e’s included', () => {

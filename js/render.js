@@ -5,14 +5,15 @@ import { CYCLE, mod } from './draws.js';
 const colour = (ch) => (ch === '*' ? 'c-s' : 'c-' + ch);
 
 // Letter classes while the cycle start is known: colour, first draw of each cycle, w's the counts
-// settle, and cycles that don't add up. An e is in no cycle, so it only gets its colour.
-export function cycleClasses(a) {
+// settle (unless settleW is false), and cycles that don't add up. An e is in no cycle, so it only
+// gets its colour.
+export function cycleClasses(a, settleW = true) {
   return (ch, k) => {
     if (ch === 'e') return colour(ch);
     const q = a.poolOf(k);
     const c = a.cycles.get(a.startOf(q));
     let cls = colour(ch);
-    if (ch === 'w' && c.res) cls = 'c-' + c.res + ' inf';
+    if (settleW && ch === 'w' && c.res) cls = 'c-' + c.res + ' inf';
     if (mod(q - a.S, CYCLE) === 0) cls += ' cs';
     if (c.errors.length) {
       if (c.errors.some((e) => e.kinds.includes(ch))) cls += ' err';
@@ -63,17 +64,32 @@ export function trackPips(tr) {
   return tr.possible.map((ok) => (!ok ? 'x' : tr.picks ? 'h' : 'c'));
 }
 
+// At most this many cycles that don't add up get a note, the newest ones.
+export const MAX_ERROR_NOTES = 5;
+
+const span = (c) => `${Math.max(1, c.from)}–${c.to}`;
+// "a", "a and b", "a, b and c".
+const listOf = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
+
+// The notes under the log: one for each cycle that doesn't add up, newest first, then one line for
+// all the finished cycles whose counts say how many of their w's are turquoise but not which.
 export function buildNotes(a) {
   const notes = [];
-  const sorted = [...a.cycles.values()].sort((x, y) => y.cs - x.cs);
-  for (const c of sorted) {
-    const span = `${Math.max(1, c.from)}–${c.to}`;
+  const unsettled = []; // newest first
+  for (const c of [...a.cycles.values()].sort((x, y) => y.cs - x.cs)) {
     if (c.errors.length) {
-      notes.push({ key: c.cs + 'e', err: true, text: `Draws ${span}: ${c.errors.map((e) => e.text).join('; ')}.` });
+      if (notes.length < MAX_ERROR_NOTES) {
+        notes.push({ key: c.cs + 'e', err: true, text: `Draws ${span(c)}: ${c.errors.map((e) => e.text).join('; ')}.` });
+      }
     } else if (c.complete && c.w && !c.res && c.lo === c.hi) {
-      notes.push({ key: c.cs + 'w', err: false, text: `Draws ${span}: ${c.lo} of the ${c.w} w’s are turquoise, but the counts can’t say which.` });
+      unsettled.push(c);
     }
-    if (notes.length >= 6) break;
+  }
+  if (unsettled.length) {
+    const where = unsettled.length <= 3
+      ? `draws ${listOf([...unsettled].reverse().map(span))}`
+      : `${unsettled.length} cycles, the latest draws ${span(unsettled[0])}`;
+    notes.push({ key: 'w', err: false, text: `The counts can’t say which w’s are turquoise in ${where}.` });
   }
   return notes;
 }

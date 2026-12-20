@@ -3,7 +3,7 @@ import { createApp, reactive, ref, computed, nextTick, onMounted, watch } from '
 import { KINDS, clean, format, lettersBefore, caretFor, analyze } from './draws.js';
 import { track, startFits } from './tracker.js';
 import { buildLines, buildPips, buildNotes, cycleClasses, trackClasses, trackPips } from './render.js';
-import { loadLog, saveLog, pickLog, startTracking } from './store.js';
+import { loadLog, saveLog, pickLog, startTracking, loadPrefs, savePrefs } from './store.js';
 import { createDriveSync } from './sync.js';
 import { DRIVE_FILE_NAME } from './config.js';
 
@@ -28,6 +28,11 @@ createApp({
 
     function writeLocal() { localOk.value = saveLog(state); }
 
+    // This browser's settings. With ignoreW on, w's aren't worked out and the notes are hidden:
+    // handy once the gold is out and the rest of the cycle isn't worth logging carefully.
+    const prefs = reactive(loadPrefs());
+    watch(() => prefs.ignoreW, () => savePrefs(prefs));
+
     const drive = reactive({});
     const sync = createDriveSync({
       status: drive,
@@ -49,9 +54,9 @@ createApp({
     const cur = computed(() => analysis.value && analysis.value.current);
     const formatted = computed(() => format(state.seq));
     const lines = computed(() => buildLines(state.seq, state.first,
-      known.value ? cycleClasses(analysis.value) : trackClasses(tracker.value)));
+      known.value ? cycleClasses(analysis.value, !prefs.ignoreW) : trackClasses(tracker.value)));
     const pips = computed(() => (known.value ? buildPips(cur.value) : trackPips(tracker.value)));
-    const notes = computed(() => (known.value ? buildNotes(analysis.value) : []));
+    const notes = computed(() => (known.value && !prefs.ignoreW ? buildNotes(analysis.value) : []));
     const cycleLabel = computed(() => (cur.value ? `${Math.max(1, cur.value.from)}–${cur.value.to}` : ''));
     const picksText = computed(() => {
       const p = tracker.value && tracker.value.picks;
@@ -144,7 +149,7 @@ createApp({
       if (!c || c.start !== state.start || c.first !== state.first || c.seq !== state.seq) return null;
       return c.ok
         ? { bad: false, text: `Draw ${c.start} fits the log.` }
-        : { bad: true, text: `Draw ${c.start} doesn’t fit the log: see the notes under it. Clear the cycle start to have the page find it.` };
+        : { bad: true, text: `Draw ${c.start} doesn’t fit the log${prefs.ignoreW ? '' : ': see the notes under it'}. Clear the cycle start to have the page find it.` };
     });
 
     // ---- Editing ----
@@ -198,7 +203,7 @@ createApp({
     });
 
     return {
-      state, ta, scroller, known, cur, tracker, formatted, lines, pips, notes, cycleLabel, madeText, goldText, picksText, range,
+      state, prefs, ta, scroller, known, cur, tracker, formatted, lines, pips, notes, cycleLabel, madeText, goldText, picksText, range,
       fromInput, fromBad, applyFrom, startInput, applyStart, pickStart, startNote, altKeys, add, undo, onInput,
       drive, syncText, driveText,
       driveConnect: sync.connect,

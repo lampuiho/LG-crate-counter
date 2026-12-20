@@ -308,6 +308,8 @@ h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
 .err { background: var(--err-bg); border-radius: 3px; }
 .errc { text-decoration: underline wavy var(--err); text-underline-offset: 5px; }
 
+.check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); cursor: pointer; }
+.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--ball-t); cursor: pointer; }
 .notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13.5px; color: var(--muted); }
 .notes li.e { color: var(--err); }
 .legend { margin: 0; font-size: 13px; color: var(--muted); max-width: 60ch; }

@@ -8,6 +8,7 @@
 import { clean } from './draws.js';
 
 const STORE_KEY = 'draw-log:v1';
+const PREFS_KEY = 'draw-log:prefs:v1';
 
 export function sanitize(d) {
   d = d && typeof d === 'object' ? d : {};
@@ -53,4 +54,16 @@ export function loadLog() {
 // Returns false when the browser won't store it.
 export function saveLog(log) {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(pickLog(log))); return true; } catch (e) { return false; }
+}
+
+// Settings for this browser only, not part of the log (so not in the Drive file either):
+//   ignoreW - don't work out what the w's are, and don't show the notes under the log
+const pickPrefs = (p) => ({ ignoreW: Boolean(p && p.ignoreW) });
+
+export function loadPrefs() {
+  try { return pickPrefs(JSON.parse(localStorage.getItem(PREFS_KEY))); } catch (e) { return pickPrefs(null); }
+}
+
+export function savePrefs(p) {
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify(pickPrefs(p))); return true; } catch (e) { return false; }
 }

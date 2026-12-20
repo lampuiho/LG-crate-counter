@@ -13,6 +13,11 @@ from the pool, however many `e`s come among them. Draws before the log are taken
 starts empty after 10 draws; start at 12 and it starts with one `*`. Changing it later moves the draws already
 logged to start at the new draw.
 
+Under the log, finished cycles that don't add up get a note each (the newest 5), and the cycles whose counts say
+how many of their `w`s are turquoise but not which share one line. Tick **Don’t work out the w’s or show notes**
+when that stops mattering, say once the gold is out: `w`s then stay grey and the notes go, while the box and the
+error highlights in the log carry on. The tick is kept in this browser only, not in the log or on Drive.
+
 ## Files
 
 | File | What it does |
