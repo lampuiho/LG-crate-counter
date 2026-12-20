@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyze, clean, format, lettersBefore, caretFor, mod } from '../js/draws.js';
+import { analyze, numbering, clean, format, lettersBefore, caretFor, mod } from '../js/draws.js';
 import { FULL_CYCLE } from './helpers.js';
 
 const cycleAt = (a, cs) => a.cycles.get(cs);
@@ -110,5 +110,74 @@ describe('analyze', () => {
     assert.equal(cur.goldState, 'out');
     assert.deepEqual(cur.g, [0, 0]);
     assert.equal(cur.left, 68);
+  });
+
+  test('without e’s a cycle’s draw numbers are its pool numbers', () => {
+    const a = analyze(FULL_CYCLE, 1, 0);
+    assert.deepEqual([a.current.from, a.current.to], [71, 140]);
+    assert.deepEqual([cycleAt(a, 1).from, cycleAt(a, 1).to], [1, 70]);
+  });
+});
+
+describe('e draws', () => {
+  test('clean keeps e', () => {
+    assert.equal(clean('bEt'), 'bet');
+  });
+
+  test('take a draw number but no ball, so the cycle runs a draw longer', () => {
+    // An e among the first cycle's draws: 71 draws, 70 of them from the pool.
+    const seq = FULL_CYCLE.slice(0, 10) + 'e' + FULL_CYCLE.slice(10);
+    const a = analyze(seq, 1, 0);
+    const c = cycleAt(a, 1);
+    assert.deepEqual(c.errors, []);
+    assert.equal(c.complete, true);
+    assert.deepEqual([c.from, c.to], [1, 71]);
+    const cur = a.current;
+    assert.equal(cur.left, 70);
+    assert.deepEqual([cur.from, cur.to], [72, 141]);
+    assert.deepEqual(cur.points, [56 + 2 * 10 + 3 * 3 + 6, 56 + 2 * 10 + 3 * 3 + 6]);
+  });
+
+  test('leave what is left in the box alone', () => {
+    const cur = analyze('bebe', 1, 0).current;
+    assert.equal(cur.left, 68);
+    assert.deepEqual(cur.b, [54, 54]);
+    assert.deepEqual([cur.from, cur.to], [1, 72]);
+  });
+
+  test('a start on an e means the pool draw after it', () => {
+    const onE = analyze('bebg', 2, 0), after = analyze('bebg', 3, 0);
+    assert.equal(onE.S, 2);
+    assert.equal(after.S, 2);
+    assert.deepEqual([onE.current.from, onE.current.to], [3, 72]);
+  });
+
+  test('cycles are 70 pool draws, however many e’s are among them', () => {
+    // 2 golds 70 pool draws apart, with an e before each draw between them: draws 1 and 140.
+    const seq = 'g' + 'e*'.repeat(69) + 'g';
+    const a = analyze(seq, 1, 0);
+    const c1 = cycleAt(a, 1), c2 = cycleAt(a, 71);
+    assert.deepEqual(c1.errors, []);
+    assert.deepEqual([c1.g, c1.s, c1.from, c1.to], [1, 69, 1, 139]);
+    assert.deepEqual([c2.g, c2.from, c2.to], [1, 140, 209]);
+  });
+});
+
+describe('numbering', () => {
+  test('converts between draw numbers and pool numbers, which skip the e’s', () => {
+    // Draws 21–25 are b e e t e: pool draws 21 and 22, then more after the log.
+    const n = numbering('beete', 20);
+    assert.equal(n.pool, 'bt');
+    assert.deepEqual([n.lastDraw, n.lastPool], [25, 22]);
+    assert.deepEqual([20, 21, 22, 23, 24, 25, 26, 30].map(n.poolOf), [20, 21, 22, 22, 22, 23, 23, 27]);
+    assert.deepEqual([20, 21, 22, 23, 27].map(n.drawOf), [20, 21, 24, 26, 30]);
+  });
+
+  test('is the same number without e’s', () => {
+    const n = numbering('bt*', 10);
+    for (const k of [5, 11, 13, 20]) {
+      assert.equal(n.poolOf(k), k);
+      assert.equal(n.drawOf(k), k);
+    }
   });
 });

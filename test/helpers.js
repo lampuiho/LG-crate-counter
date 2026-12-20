@@ -39,9 +39,16 @@ export function realLog(rand, n, into, pw = 0, ps = 0) {
   return out;
 }
 
+// The log with an e (an extra draw from outside the pool) before each letter with chance pe.
+export function withExtras(rand, seq, pe) {
+  let out = '';
+  for (const ch of seq) out += (rand() < pe ? 'e' : '') + ch;
+  return out;
+}
+
 // Any letters at all, mostly blue, so cycles can be wrong in every way.
 export function noiseLog(rand, n) {
-  const pool = 'bbbbbbbbbbtttpgw*';
+  const pool = 'bbbbbbbbbbtttpgw*e';
   let out = '';
   for (let i = 0; i < n; i++) out += pool[rand.int(pool.length)];
   return out;

@@ -29,6 +29,14 @@ describe('cycleClasses', () => {
     const cls = cycleClasses(analyze(seq, 1, 0))('w', 14);
     assert.equal(cls, 'c-t inf');
   });
+
+  test('an e is in no cycle: it never starts one or shares its errors', () => {
+    // Start typed on the e at draw 2: the cycle starts at the gold after it.
+    const cls = classesOf('bege', 0, cycleClasses(analyze('bege', 2, 0)));
+    assert.deepEqual(cls, [['c-b'], ['c-e'], ['c-g', 'cs'], ['c-e']]);
+    const bad = classesOf('gegg', 0, cycleClasses(analyze('gegg', 1, 0)));
+    assert.deepEqual(bad.map((c) => c.includes('err')), [true, false, true, true]);
+  });
 });
 
 describe('trackClasses', () => {
@@ -36,6 +44,12 @@ describe('trackClasses', () => {
     const tr = track('gg', 0);
     assert.deepEqual(tr.picks, [2]);
     assert.deepEqual(classesOf('gg', 0, trackClasses(tr)), [['c-g'], ['c-g', 'cand']]);
+  });
+
+  test('never highlights an e', () => {
+    const tr = track('geg', 0);
+    assert.deepEqual(tr.picks, [3]);
+    assert.deepEqual(classesOf('geg', 0, trackClasses(tr)), [['c-g'], ['c-e'], ['c-g', 'cand']]);
   });
 
   test('highlights nothing while there are too many', () => {
@@ -97,6 +111,11 @@ describe('buildNotes', () => {
     const notes = buildNotes(analyze('g' + 'ppp' + 't'.repeat(9) + 'b'.repeat(55) + 'ww', 1, 0));
     assert.deepEqual(notes.map((n) => [n.err, n.text]),
       [[false, 'Draws 1–70: 1 of the 2 w’s are turquoise, but the counts can’t say which.']]);
+  });
+
+  test('names cycles by draw number, e’s included', () => {
+    const notes = buildNotes(analyze('geeg', 1, 0));
+    assert.deepEqual(notes.map((n) => n.text), ['Draws 1–72: 2 gold, but a cycle has only 1.']);
   });
 
   test('says nothing when every cycle adds up', () => {

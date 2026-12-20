@@ -50,7 +50,7 @@
     <dl v-if="known" class="facts">
       <div><dt>Points left</dt><dd>{{ range(cur.points) }}</dd></div>
       <div><dt>Next is gold</dt><dd>{{ cur.goldState === 'out' ? 'No' : '1 in ' + cur.goldOdds }}</dd></div>
-      <div><dt>Refill after</dt><dd>draw {{ cur.ce }}</dd></div>
+      <div><dt>Refill after</dt><dd>draw {{ cur.to }}</dd></div>
       <div class="t"><dt>Turquoise left</dt><dd>{{ range(cur.t) }}</dd></div>
       <div class="p"><dt>Purple left</dt><dd>{{ range(cur.p) }}</dd></div>
       <div><dt>Blue left</dt><dd>{{ range(cur.b) }}</dd></div>
@@ -89,14 +89,14 @@
         </div>
         <textarea ref="ta" :value="formatted" @input="onInput" wrap="off" spellcheck="false"
           autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="No draws yet"
-          aria-label="Draw log, one letter per draw: b, t, p, g, w if unsure between turquoise and blue, or * if unknown"></textarea>
+          aria-label="Draw log, one letter per draw: b, t, p, g, w if unsure between turquoise and blue, * if unknown, or e for an extra draw from outside the pool"></textarea>
       </div>
     </div>
 
     <ul class="notes" v-if="notes.length">
       <li v-for="n in notes" :key="n.key" :class="{ e: n.err }">{{ n.text }}</li>
     </ul>
-    <p class="legend">Edit the log to fix mistakes. Type <b>w</b> for a draw you’re unsure was turquoise or blue; it takes the right colour once the cycle’s counts settle it. Type <b>*</b> for a draw you didn’t see at all, for example to fill the start of a cycle. The first draw of each cycle is highlighted.
+    <p class="legend">Edit the log to fix mistakes. Type <b>w</b> for a draw you’re unsure was turquoise or blue; it takes the right colour once the cycle’s counts settle it. Type <b>*</b> for a draw you didn’t see at all, for example to fill the start of a cycle. Type <b>e</b> for an extra draw from outside the pool: it counts as a draw but takes nothing from the box, so it’s in no cycle. The first draw of each cycle is highlighted.
       Don’t know where the cycle starts? Leave it empty: the box counts the places it could start, and once fewer than 6 are left side by side they’re highlighted in the log.</p>
 
     <section v-if="drive.enabled" id="drive" class="drive" aria-live="polite">

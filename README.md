@@ -3,6 +3,11 @@
 A static page for logging crate draws and working out what's left in the current 70-draw cycle.
 No build step: GitHub Pages serves the files as they are.
 
+The log has one letter per draw: `b`, `t`, `p` and `g` for the colours, `w` for turquoise or blue when unsure,
+`*` for a draw not seen, and `e` for an extra draw from outside the pool. An `e` counts as a draw, so the draws
+after it are numbered on by one, but it takes no ball from the box and belongs to no cycle: a cycle is 70 draws
+from the pool, however many `e`s come among them. Draws before the log are taken to be from the pool.
+
 ## Files
 
 | File | What it does |
@@ -25,9 +30,9 @@ No build step: GitHub Pages serves the files as they are.
 ## Finding the cycle start
 
 Leave **Cycle starts at draw** empty if you don't know it. The page then tries all 70 places a cycle could start
-against the log, as you go, and the box counts how many still fit. `w` counts as turquoise or blue, and `*`
-(like any draw before the text box starts) as anything. Once fewer than 6 are left and they're side by side,
-they're highlighted in the log and offered as buttons; tap one to use it.
+against the log, as you go, and the box counts how many still fit. `w` counts as turquoise or blue, `*`
+(like any draw before the text box starts) as anything, and `e` is left out. Once fewer than 6 are left and
+they're side by side, they're highlighted in the log and offered as buttons; tap one to use it.
 
 A start you type in is checked against the log once, when you enter it, and the search stops while a start is set.
 Problems that turn up in later draws show in the notes under the log as before.
@@ -36,11 +41,13 @@ The search is also usable outside the page:
 
 ```js
 import { track, startFits } from './js/tracker.js';
-track(log, 0);           // { count, possible: [70 booleans, draw 1–70], picks: [draw numbers] or null }
+track(log, 0);           // { count, possible: [70 booleans, pool draw 1–70], picks: [draw numbers] or null, poolOf }
 startFits(log, 123, 0);  // does a cycle starting at draw 123 fit?
 ```
 
 The second argument is the **Text box starts at** number (draws made before the log).
+`possible` is indexed by pool draw, which skips `e`s; without `e`s that is the draw number.
+`numbering(log, first)` in `js/draws.js` converts between the two.
 
 ## Deploy on GitHub Pages
 

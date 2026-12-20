@@ -1,10 +1,15 @@
 // Counting logic for the draw log. Pure functions, no DOM or framework.
 //
-// A cycle is 70 draws: 1 gold, 3 purple, 10 turquoise and 56 blue. The log is a string with one
-// letter per draw: b, t, p, g, w (turquoise or blue, unsure) or * (not seen).
+// A cycle is 70 draws from the pool: 1 gold, 3 purple, 10 turquoise and 56 blue. The log is a string
+// with one letter per draw: b, t, p, g, w (turquoise or blue, unsure), * (not seen) or e (an extra
+// draw from outside the pool).
+//
+// An e has a draw number like any other draw but takes no ball from the pool, so it belongs to no
+// cycle: cycles are 70 pool draws, however many e's come between them. Pool numbers count the pool
+// draws the way draw numbers count every draw; numbering() converts between the two.
 
 export const CYCLE = 70;
-export const KINDS = 'btpgw*';
+export const KINDS = 'btpgw*e';
 const FIELD = { b: 'b', t: 't', p: 'p', g: 'g', w: 'w', '*': 's' };
 
 export const mod = (a, m) => ((a % m) + m) % m;
@@ -30,10 +35,38 @@ export function lettersBefore(raw, caret) {
 // Position in the formatted text just after the n-th letter.
 export function caretFor(n) { return n <= 0 ? 0 : n + Math.floor((n - 1) / 10); }
 
+// Draw numbers and pool numbers for a log. Draws before the log, and any after it, are taken to be
+// pool draws, so outside the log the two numbers differ only by the e's in it.
+// first = the draw number just before the log's first letter (a multiple of 10).
+export function numbering(seq, first) {
+  const N = seq.length;
+  const poolBefore = new Int32Array(N + 1); // pool letters in seq[0, i)
+  const drawAt = [];                         // draw number of each pool letter, in order
+  let pool = '';
+  for (let i = 0; i < N; i++) {
+    poolBefore[i + 1] = poolBefore[i];
+    if (seq[i] === 'e') continue;
+    poolBefore[i + 1]++;
+    drawAt.push(first + 1 + i);
+    pool += seq[i];
+  }
+  const lastDraw = first + N, lastPool = first + pool.length;
+  return {
+    pool, // the log without its e's
+    lastDraw,
+    lastPool,
+    // The pool number of draw k; for an e, that of the first pool draw after it.
+    poolOf: (k) => (k <= first ? k : k > lastDraw ? lastPool + k - lastDraw : first + 1 + poolBefore[k - first - 1]),
+    // The draw number of pool draw q.
+    drawOf: (q) => (q <= first ? q : q > lastPool ? lastDraw + q - lastPool : drawAt[q - first - 1]),
+  };
+}
+
 function emptyCycle(cs) { return { cs, ce: cs + CYCLE - 1, b: 0, t: 0, p: 0, g: 0, w: 0, s: 0 }; }
 
 // Check one cycle's counts and work out what its w's can be (x = how many of them are turquoise).
 // s counts unknown draws: every * plus any draws of this cycle made before the log starts.
+// firstDraw and lastDraw are pool numbers, like the cycle's cs and ce.
 function finish(c, firstDraw, lastDraw) {
   c.s += Math.max(0, firstDraw - c.cs);
   c.complete = c.ce <= lastDraw;
@@ -67,25 +100,31 @@ function finish(c, firstDraw, lastDraw) {
   return c;
 }
 
-// first = the draw number just before the log's first letter (a multiple of 10).
+// S = a draw that starts a cycle (any one: every 70th pool draw from it does too). first as in
+// numbering(). The result works in pool numbers: S, startOf(), and each cycle's cs and ce (cycles
+// are keyed by cs). Each cycle's from and to are its first and last draw numbers, for showing.
 export function analyze(seq, S, first) {
-  const N = seq.length, firstDraw = first + 1, lastDraw = first + N;
-  const startOf = (k) => k - mod(k - S, CYCLE);
+  const num = numbering(seq, first);
+  const pool = num.pool, firstPool = first + 1, lastPool = num.lastPool;
+  const Sp = num.poolOf(S);
+  const startOf = (q) => q - mod(q - Sp, CYCLE);
+  const span = (c) => Object.assign(c, { from: num.drawOf(c.cs), to: num.drawOf(c.ce) });
   const cycles = new Map();
-  for (let i = 0; i < N; i++) {
-    const cs = startOf(firstDraw + i);
+  for (let i = 0; i < pool.length; i++) {
+    const cs = startOf(firstPool + i);
     let c = cycles.get(cs);
     if (!c) { c = emptyCycle(cs); cycles.set(cs, c); }
-    c[FIELD[seq[i]]]++;
+    c[FIELD[pool[i]]]++;
   }
-  for (const c of cycles.values()) finish(c, firstDraw, lastDraw);
-  const curStart = startOf(lastDraw + 1);
-  const cur = cycles.get(curStart) || finish(emptyCycle(curStart), firstDraw, lastDraw);
-  return { N, S, first, cycles, startOf, current: remaining(cur, lastDraw) };
+  for (const c of cycles.values()) span(finish(c, firstPool, lastPool));
+  const curStart = startOf(lastPool + 1);
+  const cur = cycles.get(curStart) || span(finish(emptyCycle(curStart), firstPool, lastPool));
+  return { S: Sp, first, cycles, startOf, poolOf: num.poolOf, current: remaining(cur, lastPool) };
 }
 
 // What is left in the box for the cycle that the next draw comes from. Every way the unknown
 // draws (* and w) could have gone is tried, so each count is an exact range.
+// lastDraw is a pool number.
 function remaining(c, lastDraw) {
   const left = CYCLE - (lastDraw + 1 - c.cs);
   const need = { g: Math.max(0, 1 - c.g), p: Math.max(0, 3 - c.p), t: Math.max(0, 10 - c.t), b: Math.max(0, 56 - c.b) };
@@ -117,7 +156,7 @@ function remaining(c, lastDraw) {
   }
   const goldState = c.g >= 1 ? 'out' : s ? 'maybe' : 'in';
   return {
-    cs: c.cs, ce: c.ce, left, errors: c.errors, unknown: s,
+    cs: c.cs, ce: c.ce, from: c.from, to: c.to, left, errors: c.errors, unknown: s,
     goldState,
     goldChance: goldState === 'out' ? 0 : left / (left + s), // chance the gold is still in the box
     goldOdds: left + s,                                       // next draw is gold: 1 in this

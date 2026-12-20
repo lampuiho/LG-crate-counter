@@ -10,6 +10,7 @@
   --ball-p: #cf4bd0;
   --ball-g: #e46c00;
   --ball-w: #87919c;
+  --ball-e: #4f63d2;
   --on-ball: #ffffff;
   --on-b: #ffffff;
   --err: #cc2f36;
@@ -38,6 +39,7 @@
     --ball-p: #ff8cf5;
     --ball-g: #ff9a3d;
     --ball-w: #7d8895;
+    --ball-e: #8c9cff;
     --on-ball: #12161c;
     --on-b: #12161c;
     --err: #ff6b6b;
@@ -61,6 +63,7 @@
   --ball-p: #ff8cf5;
   --ball-g: #ff9a3d;
   --ball-w: #7d8895;
+  --ball-e: #8c9cff;
   --on-ball: #12161c;
   --on-b: #12161c;
   --err: #ff6b6b;
@@ -274,6 +277,7 @@ h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
 .c-g { color: var(--ball-g); }
 .c-w { color: var(--ball-w); text-decoration: underline dashed; text-underline-offset: 5px; }
 .c-s { color: var(--ball-w); }
+.c-e { color: var(--ball-e); }
 .inf { text-decoration: underline dotted; text-underline-offset: 5px; }
 /* First draw of a cycle. The padding and negative margin cancel out, so the letter stays lined up
    with the textarea, and centre the highlight on the letter rather than on letter + spacing. */

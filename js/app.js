@@ -52,7 +52,7 @@ createApp({
       known.value ? cycleClasses(analysis.value) : trackClasses(tracker.value)));
     const pips = computed(() => (known.value ? buildPips(cur.value) : trackPips(tracker.value)));
     const notes = computed(() => (known.value ? buildNotes(analysis.value) : []));
-    const cycleLabel = computed(() => (cur.value ? `${Math.max(1, cur.value.cs)}–${cur.value.ce}` : ''));
+    const cycleLabel = computed(() => (cur.value ? `${Math.max(1, cur.value.from)}–${cur.value.to}` : ''));
     const picksText = computed(() => {
       const p = tracker.value && tracker.value.picks;
       if (!p) return '';

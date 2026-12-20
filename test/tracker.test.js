@@ -1,8 +1,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyze, CYCLE, mod } from '../js/draws.js';
+import { analyze, numbering, CYCLE, mod } from '../js/draws.js';
 import { track, startFits, cycleFits, SHOW_BELOW } from '../js/tracker.js';
-import { rng, realLog, noiseLog } from './helpers.js';
+import { rng, realLog, noiseLog, withExtras } from './helpers.js';
 
 // Draw numbers 1–70 that still fit.
 const fitting = (tr) => tr.possible.flatMap((ok, i) => (ok ? [i + 1] : []));
@@ -156,15 +156,54 @@ describe('agrees with the cycle checks in draws.js', () => {
     for (let trial = 0; trial < 150; trial++) {
       const first = 10 * rand.int(20);
       const seq = trial % 2
-        ? realLog(rand, rand.int(400), rand.int(CYCLE), rand() * 0.3, rand() * 0.1)
+        ? withExtras(rand, realLog(rand, rand.int(400), rand.int(CYCLE), rand() * 0.3, rand() * 0.1), trial % 3 ? 0.05 : 0)
         : noiseLog(rand, rand.int(300));
       const tr = track(seq, first);
-      for (let S = 1; S <= CYCLE; S++) {
+      const { drawOf } = numbering(seq, first);
+      // Each of the 70 starts, named by its first draw (pool draw q).
+      for (let q = 1; q <= CYCLE; q++) {
+        const S = drawOf(q);
         const want = noErrors(seq, S, first);
         const where = `trial ${trial}, start ${S}, first ${first}, ${seq.length} draws`;
         assert.equal(startFits(seq, S, first), want, where);
-        assert.equal(tr.possible[S - 1], want, where);
+        assert.equal(tr.possible[q - 1], want, where);
       }
+    }
+  });
+});
+
+describe('e draws', () => {
+  test('come from outside the pool, so they never rule a start out', () => {
+    assert.equal(track('e'.repeat(200), 0).count, CYCLE);
+    // 56 blue with e's among them are still only 56 blue.
+    assert.equal(track('eb'.repeat(56) + 'e', 0).count, CYCLE);
+  });
+
+  test('take a draw number, so picks after them move on by one each', () => {
+    // Golds at pool draws 1 and 2 put the start at the second; an e between them makes that draw 3.
+    assert.deepEqual(track('gg', 0).picks, [2]);
+    assert.deepEqual(track('geg', 0).picks, [3]);
+    assert.deepEqual(track('eegg', 0).picks, [4]);
+  });
+
+  test('an e can’t start a cycle: a start typed on one means the pool draw after it', () => {
+    assert.equal(startFits('geg', 2, 0), true); // the e at draw 2, so the gold at draw 3
+    assert.equal(startFits('geg', 3, 0), true);
+    assert.equal(startFits('geg', 1, 0), false);
+  });
+
+  test('leave which pool draws fit as they were', () => {
+    const rand = rng(6);
+    for (let trial = 0; trial < 60; trial++) {
+      const first = 10 * rand.int(10);
+      const seq = realLog(rand, 50 + rand.int(300), rand.int(CYCLE), 0.1, 0.05);
+      const withE = withExtras(rand, seq, 0.08);
+      const base = track(seq, first), tr = track(withE, first);
+      const where = `trial ${trial}`;
+      assert.equal(tr.count, base.count, where);
+      assert.deepEqual(tr.possible, base.possible, where);
+      const { drawOf } = numbering(withE, first);
+      assert.deepEqual(tr.picks, base.picks && base.picks.map(drawOf), where);
     }
   });
 });
