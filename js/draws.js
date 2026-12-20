@@ -174,7 +174,6 @@ function remaining(c, lastDraw) {
     cs: c.cs, ce: c.ce, from: c.from, to: c.to, left, errors: c.errors, unknown: s,
     goldState,
     goldChance: goldState === 'out' ? 0 : left / (left + s), // chance the gold is still in the box
-    goldOdds: left + s,                                       // next draw is gold: 1 in this
     g: R.g, p: R.p, t: R.t, b: R.b, points: R.points,
   };
 }

@@ -56,7 +56,8 @@ With a cycle start set, the panel describes the cycle the **next** draw comes fr
 - **Gold still in / Gold is out**, or **Gold may still be in (n% chance)** when the cycle has unseen draws.
 - **Points left**: blue + 2 × turquoise + 3 × purple + 6 × gold still in the box, gold counted.
   This is the number the strategy uses ([strategy.md](strategy.md)).
-- **Next is gold**: 1 in (balls left + unseen draws this cycle), or No.
+- **Draws made**: every draw so far, the ones before the text box and `e`s included, to check against the
+  game's count. It shows before a cycle start is set too.
 - **Refill after**: the draw number of the cycle's last ball.
 - **Turquoise, purple and blue left.**
 
@@ -76,8 +77,6 @@ them. Because the balls come out in a random order, every ball not yet logged is
 the gold, so the chance it is still in the box is
 
     balls left / (balls left + unseen draws this cycle)
-
-and the chance the next draw is gold is 1 / (balls left + unseen draws).
 
 ## w: turquoise or blue
 

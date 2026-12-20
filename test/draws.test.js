@@ -110,7 +110,6 @@ describe('analyze', () => {
     const cur = analyze('*', 1, 0).current;
     assert.equal(cur.left, 69);
     assert.equal(cur.goldState, 'maybe');
-    assert.equal(cur.goldOdds, 70);
     assert.equal(cur.goldChance, 69 / 70);
     assert.deepEqual(cur.g, [0, 1]);
   });

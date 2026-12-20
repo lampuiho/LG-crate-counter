@@ -78,7 +78,7 @@ createApp({
       return `Starts at one of draws ${p.slice(0, -1).join(', ')} or ${p[p.length - 1]}`;
     });
     // Counts the draws before the text box too.
-    const madeText = computed(() => `${draws(state.first + state.seq.length)} made in total.`);
+    const drawsMade = computed(() => state.first + state.seq.length);
 
     const goldText = computed(() => {
       const c = cur.value;
@@ -403,7 +403,7 @@ createApp({
       guide, INPUTS, ROUGH_BELOW, tableError, points, at, picks, wHint, setInput, firstInput, toCalc, tableRows,
       chartBox, hoverW, layout, shown, chartLabel, chartDown, chartMove, chartUp, chartLeave,
       fixed, hoursText, minutesText, secondsText,
-      state, prefs, ta, scroller, known, cur, tracker, formatted, lines, pips, notes, cycleLabel, madeText, goldText, picksText, range,
+      state, prefs, ta, scroller, known, cur, tracker, formatted, lines, pips, notes, cycleLabel, drawsMade, goldText, picksText, range,
       fromInput, fromBad, applyFrom, startInput, applyStart, pickStart, startNote, altKeys, add, undo, onInput,
       KEEP_CYCLES, keepAt, keepLastCycles,
       helpOpen, helpTab, helpClose, openHelp, closeHelp,

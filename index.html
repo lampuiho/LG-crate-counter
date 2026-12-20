@@ -53,13 +53,16 @@
       </div>
     </section>
 
-    <dl v-if="known" class="facts">
-      <div><dt>Points left</dt><dd>{{ range(cur.points) }}</dd></div>
-      <div><dt>Next is gold</dt><dd>{{ cur.goldState === 'out' ? 'No' : '1 in ' + cur.goldOdds }}</dd></div>
-      <div><dt>Refill after</dt><dd>draw {{ cur.to }}</dd></div>
-      <div class="t"><dt>Turquoise left</dt><dd>{{ range(cur.t) }}</dd></div>
-      <div class="p"><dt>Purple left</dt><dd>{{ range(cur.p) }}</dd></div>
-      <div><dt>Blue left</dt><dd>{{ range(cur.b) }}</dd></div>
+    <!-- Draws made shows with or without a cycle start, to check the log against the game. -->
+    <dl class="facts">
+      <div v-if="known"><dt>Points left</dt><dd>{{ range(cur.points) }}</dd></div>
+      <div><dt>Draws made</dt><dd>{{ drawsMade }}</dd></div>
+      <template v-if="known">
+        <div><dt>Refill after</dt><dd>draw {{ cur.to }}</dd></div>
+        <div class="t"><dt>Turquoise left</dt><dd>{{ range(cur.t) }}</dd></div>
+        <div class="p"><dt>Purple left</dt><dd>{{ range(cur.p) }}</dd></div>
+        <div><dt>Blue left</dt><dd>{{ range(cur.b) }}</dd></div>
+      </template>
     </dl>
 
     <div class="controls" :class="{ alt: altKeys }">
@@ -113,7 +116,7 @@
       </div>
       <!-- Beside the two draw numbers when there's room, under them otherwise: above the log either way. -->
       <button v-if="keepAt" class="btn keep" @click="keepLastCycles" :title="`Remove the draws before draw ${keepAt}`">Keep only the last {{ KEEP_CYCLES }} cycles</button>
-      <p class="sub" :class="{ bad: fromBad }">{{ fromBad ? 'Tracking starts at a whole draw number, 1 or more.' : `Text box starts at ${state.first}. ${madeText}` }}</p>
+      <p v-if="fromBad" class="sub bad">Tracking starts at a whole draw number, 1 or more.</p>
       <p v-if="startNote" class="sub" :class="{ bad: startNote.bad }">{{ startNote.text }}</p>
     </div>
 

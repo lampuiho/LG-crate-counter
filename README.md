@@ -17,7 +17,7 @@ On the page this is explained in a **Help** panel, opened from the tab on the ri
 log on a phone).
 
 **Start tracking at draw** is the draw you start logging from. The text box always starts on a multiple of 10
-(shown under the setting), so the page fills its first line with `*` up to that draw: start at 11 and the box
+(the margin's first draw number), so the page fills its first line with `*` up to that draw: start at 11 and the box
 starts empty after 10 draws; start at 12 and it starts with one `*`. Changing it later moves the draws already
 logged to start at the new draw.
 
