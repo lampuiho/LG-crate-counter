@@ -430,6 +430,8 @@ h1[tabindex]:focus { outline: none; }
 .nav-item svg { width: 22px; height: 22px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .nav-item b { display: block; font-weight: 600; }
 .nav-item .dim { display: block; margin-top: 2px; font-size: 13px; }
+.drawer-foot { margin: 18px 10px 0; font-size: 13px; color: var(--muted); }
+.drawer-foot a { color: inherit; }
 
 /* The strategy guide. On a wide screen your numbers and what they get you are on the left, the
    explanation on the right; on a phone it's one column, with the strategy first. */
@@ -568,7 +570,7 @@ h1[tabindex]:focus { outline: none; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 860px) {
-  .app { --edge: 24px; grid-template-columns: 360px minmax(0, 440px); justify-content: center; align-items: start; padding: var(--edge) 24px; gap: 32px; }
+  .app { --edge: 18px; grid-template-columns: 360px minmax(0, 440px); justify-content: center; align-items: start; padding: var(--edge) 24px; gap: 32px; }
   .side { position: sticky; top: var(--edge); }
   .help-tab { position: fixed; top: 50%; right: 0; transform: translateY(-50%); }
   /* The log's column fits the window, so the page doesn't scroll: the log takes the height the
