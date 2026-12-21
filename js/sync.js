@@ -41,7 +41,6 @@ function parse(text) {
 // status: a reactive object this fills in for the page:
 //   enabled  - Drive sync is set up for this site (config.js has a client ID)
 //   mode     - off | connecting | syncing | synced | expired | offline | error | conflict
-//   email    - the Google account
 //   lastSync - time of the last successful sync
 //   notice   - a message to show, such as why sign-in failed
 //   conflict - { drive, here }: the two logs' draw counts and save times, while mode is conflict
@@ -58,7 +57,6 @@ export function createDriveSync({ status, getLog, setLog }) {
   Object.assign(status, {
     enabled: drive.enabled,
     mode: 'off',
-    email: session?.email || '',
     lastSync: 0,
     notice: '',
     conflict: null,
@@ -198,7 +196,6 @@ export function createDriveSync({ status, getLog, setLog }) {
         }
         Object.assign(session, { token, expiresAt, email: email || session.email || '' });
         save();
-        status.email = session.email;
         status.mode = 'connecting';
         sync();
       },
@@ -217,7 +214,7 @@ export function createDriveSync({ status, getLog, setLog }) {
     seen = null;
     theirs = null;
     writeSession(null);
-    Object.assign(status, { mode: 'off', email: '', notice: '', conflict: null, lastSync: 0 });
+    Object.assign(status, { mode: 'off', notice: '', conflict: null, lastSync: 0 });
   }
 
   // After the user picks a side in a conflict: 'drive' or 'here'.
