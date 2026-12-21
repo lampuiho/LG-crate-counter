@@ -29,9 +29,13 @@ jobs:
       - name: Assemble site
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir _site
           cp -r index.html css js _site/
+          # The privacy policy and terms, linked from the menu and from Google's sign-in screen.
+          node .github/scripts/render-doc.mjs PRIVACY.md _site/privacy.html
+          node .github/scripts/render-doc.mjs TERMS.md _site/terms.html
           node -e 'process.stdout.write("export const GOOGLE_CLIENT_ID = " + JSON.stringify((process.env.GOOGLE_CLIENT_ID || "").trim()) + ";\n")' > _site/js/env.js
           if [ -z "$GOOGLE_CLIENT_ID" ]; then echo "::warning::GOOGLE_CLIENT_ID secret is not set; Google Drive sync will be off."; fi
 

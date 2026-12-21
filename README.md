@@ -79,6 +79,9 @@ once. Re-run the script if the model or the game's rules change.
 | `js/config.js` | Settings; reads the Google client ID from `js/env.js` |
 | `js/env.js` | The Google client ID. **Not in git**: the deploy writes it (see below) |
 | `.github/workflows/pages.yml` | Publishes the site to GitHub Pages |
+| `.github/scripts/render-doc.mjs` | Turns `PRIVACY.md` and `TERMS.md` into the site's `privacy.html` and `terms.html` when it deploys |
+| `PRIVACY.md`, `TERMS.md` | The privacy policy and terms of service, linked from the menu and from Google's sign-in screen |
+| `brand/` | The logo: `logo.svg`, and `logo-120.png` for Google's sign-in screen. Not part of the site |
 | `js/model.js` | A model of the announcing strategy for any draw time and cooldown (`docs/model.md`). Pure functions; the page uses it through the table below |
 | `js/model-table.js` | The model's results for a grid of players and every W, made by `sim/guide-table.js`. Don't edit it by hand |
 | `js/guide.js` | The strategy guide's predictions from that table, its inputs and its chart's layout. Pure functions |
@@ -113,7 +116,9 @@ The second argument is where the text box starts: the draws made before it, a mu
 
 Settings → Pages → Build and deployment → Source: **GitHub Actions**.
 Every push to `main` then runs the **Deploy to GitHub Pages** workflow, which publishes `index.html`, `css/` and `js/`
-to `https://lampuiho.github.io/LG-crate-counter/`.
+to `https://lampuiho.github.io/LG-crate-counter/`. It also turns `PRIVACY.md` and `TERMS.md` into `privacy.html` and
+`terms.html` there, using GitHub's Markdown API. Those two pages exist only on the deployed site, not when you serve
+the folder locally.
 
 ## Run locally
 
@@ -155,6 +160,10 @@ To turn on Drive sync, create a Google OAuth client ID once (free):
    your email, and choose **External**. Then, under **Audience**, either add each Google account that will use
    the page as a **test user**, or click **Publish app**. The page only asks for the `drive.file` permission,
    which Google classes as non-sensitive, so publishing doesn't need Google's verification.
+   Under **Branding**, set the privacy policy link to `https://lampuiho.github.io/LG-crate-counter/privacy.html` and
+   the terms of service link to `https://lampuiho.github.io/LG-crate-counter/terms.html`, and add `lampuiho.github.io`
+   as an authorized domain. Without Google's brand verification, the sign-in screen shows that domain instead of
+   the app's name or logo. `brand/logo-120.png` is the logo to upload if you go through it.
 4. **Clients → Create client**: type **Web application**. Under **Authorized JavaScript origins** add
    `https://lampuiho.github.io`, and `http://localhost:8000` if you want to test locally.
    No redirect URIs are needed. If Google offers a JSON file with a client secret, you don't need it:
