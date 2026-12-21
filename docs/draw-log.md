@@ -24,8 +24,7 @@ The log is one letter per draw, in order:
 - **Sound.** Each draw the buttons or keys add plays a short high ping, and undo a lower, falling tone, so
   you can hear that a tap counted: two pings for one tap means it counted twice. A ping starts at least
   0.12 s after the one before, so two draws logged in the same instant are still two pings rather than one
-  louder one. Typing in the log makes no sound. Untick **Ping for each draw logged and undone** for none;
-  the tick is kept in this browser only.
+  louder one. Typing in the log makes no sound.
 - **Fixing mistakes.** The log is an editable text box. It keeps 10 letters per line however you edit it,
   ignores anything that isn't one of the seven letters, and deleting a line break deletes the draw next to it.
 - **Extra draws.** An `e` counts as a draw, so the draws after it are numbered on by one, but it takes no

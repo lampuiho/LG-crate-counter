@@ -18,7 +18,7 @@ log on a phone).
 
 Each draw the buttons or keys log plays a short ping, and undo a lower tone, so you can hear that a tap counted;
 two pings for one tap means it counted twice. Pings are kept at least 0.12 s apart, so two draws logged at once
-are still heard as two. **Ping for each draw logged and undone** (under the keys) turns it off, for this browser.
+are still heard as two.
 
 **Start tracking at draw** is the draw you start logging from. The text box always starts on a multiple of 10
 (the margin's first draw number), so the page fills its first line with `*` up to that draw: start at 11 and the box

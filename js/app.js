@@ -185,8 +185,7 @@ createApp({
     }
     // One ping for each draw the keys log, from a tap or a key press, so a tap counted twice is heard
     // twice; a lower tone for undo. Typing in the log itself is editing, and makes no sound.
-    const sound = createSound();
-    const ping = (name) => { if (prefs.sound) sound(name); };
+    const ping = createSound();
     function add(ch) {
       commit({ seq: state.seq + ch });
       ping('draw');
