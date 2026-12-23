@@ -33,10 +33,10 @@ With that permission the page:
   account, whose Drive has its own log file.
 
 While Drive is connected, the page also keeps these in your browser: Google's access token (which stops
-working after about an hour, so the page gets a new one from Google while you use it), your email address,
-the ID of the `Draw log.json` file, the time of the last version both sides agreed on, and when you last
-used the page, so that Drive disconnects after 30 minutes without use. **Disconnect** removes them from
-that browser.
+working after about an hour, so the page gets a new one from Google while you use Drive), your email
+address, the ID of the `Draw log.json` file, the time of the last version both sides agreed on, and when
+Drive was last used, so that it disconnects after 30 minutes with no changes to sync. **Disconnect**
+removes them from that browser.
 
 All of this goes directly between your browser and Google. It doesn't pass through any server of mine,
 and I can't see it.

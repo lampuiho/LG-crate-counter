@@ -3,7 +3,7 @@
 // Sign-in uses Google Identity Services' token flow, the only one that works on a static site
 // with no server: it gives an access token that lasts about an hour. A new one needs Google's
 // pop-up, which the browser only opens just after a click or key press. sync.js asks for one
-// silently while the page is in use.
+// silently from an edit while Drive is in use.
 //
 // The drive.file scope lets this site see only the files it created, nothing else in the Drive.
 import { GOOGLE_CLIENT_ID, DRIVE_FILE_NAME } from './config.js';

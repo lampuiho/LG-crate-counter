@@ -109,7 +109,7 @@ createApp({
         case 'connecting': return 'Connecting to Google Drive…';
         case 'syncing':
         case 'synced': return `Saved as “${DRIVE_FILE_NAME}” in your Google Drive.`;
-        case 'expired': return `Drive disconnects after ${drive.idleMinutes} minutes without a tap or key press, or when Google signs you out. `
+        case 'expired': return `Drive disconnects after ${drive.idleMinutes} minutes with no changes to sync, or when Google signs you out. `
           + 'Newer draws are saved in this browser until you reconnect.';
         case 'offline': return 'Can’t reach Google Drive. Draws are saved in this browser and go to Drive when it’s back.';
         case 'error': return 'Draws are saved in this browser, but not in Drive.';
