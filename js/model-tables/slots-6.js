@@ -1,6 +1,6 @@
-// Made by `node sim/guide-table.js`: don't edit, re-run the script. The strategy guide's predictions.
-// The model in js/model.js (6 slots, a 14-hour window) for each draw time and cooldown
-// below and every W from 0 to maxW. js/guide.js reads it.
+// Made by `node sim/guide-table.js`: don't edit, re-run the script. The strategy guide's predictions
+// for 6 slots: the model in js/model.js (a 14-hour window) for each draw time and cooldown below
+// and every W from 0 to maxW. js/guide.js reads it.
 export const TABLE = {
   slots: 6,
   windowHours: 14,

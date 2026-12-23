@@ -249,11 +249,12 @@ One `model` call takes 0.2–2 seconds, depending on the machine (longer for fas
 steps); `bestW` makes 12–20 of them. That's too slow to follow a slider, so the page's strategy guide reads a
 table instead. `node sim/guide-table.js` runs the model for every W from 0 to 91, for draw times of 45 seconds
 to 3 minutes every 15 seconds and for every whole minute of cooldown from 1 h 30 min to 2 h (every minute,
-because of the steps above), and writes `js/model-table.js`. `js/guide.js` reads it, interpolating between
-draw times in draws an hour. On the table's draw times it gives the model's results; between them it stays
-within 3% of the model (`test/guide.test.js`). Against the simulation, at 12 players off the table's draw
-times and W of 24, 40, 62 and 91, it was within 2.2% on gold a day and 5.1% on draws a day, about as close as
-the model itself.
+because of the steps above), once for each number of slots from 4 to 8, and writes one table for each,
+`js/model-tables/slots-4.js` to `slots-8.js`. The guide loads the one for the player's slots, and `js/guide.js`
+reads it, interpolating between draw times in draws an hour. On the table's draw times it gives the model's
+results; between them it stays within 3% of the model (`test/guide.test.js`). Against the simulation, with
+6 slots at 12 players off the table's draw times and W of 24, 40, 62 and 91, it was within 2.2% on gold a day
+and 5.1% on draws a day, about as close as the model itself.
 
 ## Limits
 

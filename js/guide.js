@@ -1,12 +1,16 @@
 // The strategy guide's predictions: what the model in js/model.js gives a player each day for every
-// waiting level W, read from the table sim/guide-table.js works out ahead (js/model-table.js), so the
-// page answers at once instead of running the model. Pure functions; runs in the page and in Node.
+// waiting level W, read from the tables sim/guide-table.js works out ahead, one for each number of
+// slots (js/model-tables/slots-6.js and so on), so the page answers at once instead of running the
+// model. Pure functions; runs in the page and in Node.
 //
-//   predict(TABLE, { drawSeconds, cooldownMinutes })  → one prediction for each W from 0 to 91
+//   predict(TABLE, { drawSeconds, cooldownMinutes })  → one prediction for each W from 0 to 91, for
+//                                                       the table's number of slots
 //   choose(points, target)                            → the W for the most gold, and the W that reaches
 //                                                       `target` gold a day with the least drawing
 //
-// The table has every whole minute of cooldown, as gold a day steps sharply between some of them (see
+// W isn't an input: the guide shows what each W gets a player, and they choose theirs from that.
+//
+// A table has every whole minute of cooldown, as gold a day steps sharply between some of them (see
 // sim/guide-table.js). Between its draw times it interpolates linearly in draws an hour (1 / draw
 // time): never waiting, draws a day are exactly the window's length over the draw time.
 
@@ -15,12 +19,12 @@ export const ROUGH_BELOW = 16;
 // The lowest W the best-W search looks at, as bestW() in js/model.js does.
 const SEARCH_FROM = 8;
 
-// The guide's inputs: their ranges, steps and starting values. The draw time and cooldown ranges are
-// the ones the table covers (sim/guide-table.js); the starting player is the one the docs use.
+// The guide's inputs: their ranges, steps and starting values. The draw time, cooldown and slot ranges
+// are the ones the tables cover (sim/guide-table.js); the starting player is the one the docs use.
 export const INPUTS = {
   drawSeconds: { min: 45, max: 180, step: 1, value: 90 },
   cooldownMinutes: { min: 90, max: 120, step: 1, value: 96 },
-  W: { min: 0, max: 91, step: 1, value: 62 },
+  slots: { min: 4, max: 8, step: 1, value: 6 },
   target: { min: 0.5, max: 3, step: 0.1, value: 1.5 },
 };
 
@@ -34,7 +38,8 @@ export function cleanInput(key, v, fallback = INPUTS[key].value) {
   return Number((Math.round(clamp(x, min, max) / step) * step).toFixed(6));
 }
 
-// All the inputs, as saved in this browser: each made valid, or its starting value.
+// All the inputs, as saved in this browser: each made valid, or its starting value. Anything else saved
+// (a W, from before the guide stopped asking for one) is dropped.
 export function cleanInputs(g) {
   g = g && typeof g === 'object' ? g : {};
   return Object.fromEntries(Object.keys(INPUTS).map((k) => [k, cleanInput(k, g[k])]));
@@ -77,7 +82,8 @@ function rowsOf(table) {
 }
 
 // For each W from 0 to the table's maxW: { W, gold, draws, drawingHours, drawsPerGold }, a day, for a
-// player whose draws take `drawSeconds` and whose blue cooldown is `cooldownMinutes`.
+// player with the table's number of slots whose draws take `drawSeconds` and whose blue cooldown is
+// `cooldownMinutes`.
 export function predict(table, { drawSeconds, cooldownMinutes }) {
   const { fields, maxW } = table;
   const nW = maxW + 1, nC = table.cooldownMinutes.length;
@@ -106,13 +112,13 @@ export function predict(table, { drawSeconds, cooldownMinutes }) {
 // From predict()'s list: `most`, the W that gives the most gold a day (from W = 8 up, as bestW() in
 // js/model.js searches); and `target`, the largest W that still gives at least `target` gold a day,
 // which is the one with the least drawing, as drawing only falls as W rises. `target` is null when no
-// W reaches it.
+// W reaches it. `pick` is the one the guide suggests: `target`, or `most` when the aim is out of reach.
 export function choose(points, target) {
   let most = points[SEARCH_FROM];
   for (const p of points) if (p.W >= SEARCH_FROM && p.gold > most.gold) most = p;
   let reach = null;
   for (const p of points) if (p.W >= most.W && p.gold >= target) reach = p;
-  return { most, target: reach };
+  return { most, target: reach, pick: reach || most };
 }
 
 // The guide's chart: gold a day and hours of drawing a day against W, in two panels one above the

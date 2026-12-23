@@ -457,13 +457,16 @@ h1[tabindex]:focus { outline: none; }
 }
 .field input[type="range"] { grid-column: 1 / -1; width: 100%; height: 26px; margin: 2px 0 0; accent-color: var(--ball-t); cursor: pointer; }
 .field .hint { grid-column: 1 / -1; margin: 0; }
-.g-result { display: grid; gap: 16px; }
-.g-best { display: grid; gap: 12px; }
-.choice { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.g-result { display: grid; gap: 14px; }
+.g-result .hint, .g-result .warn { margin: 0; }
+.g-result .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* The suggested W, and what it's for above it. */
+.g-pick { display: grid; gap: 6px; }
+.g-pick .big-label { margin: 0; }
+.big-w { font-size: 30px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+.choice { padding-top: 12px; border-top: 1px solid var(--rule); }
 .choice b { display: block; font-weight: 600; }
 .choice .dim { display: block; font-size: 13.5px; }
-.choice .btn { flex: none; min-width: 76px; }
-.g-best .hint { margin: 0; }
 
 .prose { display: grid; gap: 10px; align-content: start; }
 .prose h3 { margin: 6px 0 0; font-size: 15px; font-weight: 600; }
@@ -473,7 +476,7 @@ h1[tabindex]:focus { outline: none; }
 .prose .steps li::marker { color: var(--ink); font-weight: 600; }
 .prose .link { font-size: inherit; }
 .prose .note { font-size: 13.5px; color: var(--muted); }
-/* Your W, wherever the text uses it. */
+/* The suggested W, wherever the text uses it. */
 .wv { padding: 0 5px; border-radius: 6px; background: var(--cand-bg); font-variant-numeric: tabular-nums; }
 
 /* The chart: gold a day over hours of drawing a day, both against W. */
@@ -559,10 +562,9 @@ h1[tabindex]:focus { outline: none; }
   .g-rule { order: 1; }
   .g-calc { order: 2; }
   .g-result { order: 3; }
-  .g-best { order: 4; }
-  .g-chart { order: 5; }
-  .g-why { order: 6; }
-  .g-know { order: 7; }
+  .g-chart { order: 4; }
+  .g-why { order: 5; }
+  .g-know { order: 6; }
 }
 @media (max-width: 400px) {
   /* Tighter spacing, so the keys stay at least 43px wide down to 320px. */

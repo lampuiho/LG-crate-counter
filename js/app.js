@@ -307,30 +307,35 @@ createApp({
 
     // ---- Strategy guide ----
 
-    // Its inputs are kept in this browser. The predictions come from a table of the model's results
-    // (js/model-table.js, about 180 KB, 21 KB compressed), loaded the first time the guide opens.
+    // Its inputs are kept in this browser. W isn't one of them: the guide suggests one and shows what
+    // every W gets, and the player chooses theirs. The predictions come from a table of the model's
+    // results for the player's number of slots (js/model-tables/slots-6.js and so on, about 180 KB
+    // each, 21 KB compressed), each loaded the first time it's needed.
     const guide = reactive(loadGuide());
     watch(guide, () => saveGuide(guide));
-    const table = shallowRef(null);
+    const tables = shallowRef({});
     const tableError = ref(false);
-    let tableLoading = false;
+    const tablesLoading = new Set();
     function loadTable() {
-      if (table.value || tableLoading) return;
-      tableLoading = true;
-      import('./model-table.js').then((m) => { table.value = m.TABLE; }, () => { tableError.value = true; tableLoading = false; });
+      const k = guide.slots;
+      if (tables.value[k] || tablesLoading.has(k)) return;
+      tablesLoading.add(k);
+      tableError.value = false;
+      import(`./model-tables/slots-${k}.js`)
+        .then((m) => { tables.value = { ...tables.value, [k]: m.TABLE }; }, () => { if (guide.slots === k) tableError.value = true; })
+        .finally(() => tablesLoading.delete(k));
     }
+    watch(() => guide.slots, () => { if (view.value === 'guide') loadTable(); });
     if (view.value === 'guide') loadTable();
+    const table = computed(() => tables.value[guide.slots] || null);
 
-    // One prediction for each W from 0 to 91. They depend only on the draw time and cooldown, so
-    // moving W or the aim doesn't work them out again.
+    // One prediction for each W from 0 to 91. They depend only on the draw time, cooldown and slots,
+    // so moving the aim doesn't work them out again.
     const points = computed(() => (table.value ? predict(table.value, guide) : null));
-    const at = computed(() => points.value && points.value[guide.W]);
     const picks = computed(() => points.value && choose(points.value, guide.target));
-    const wHint = computed(() => {
-      if (guide.W === INPUTS.W.min) return 'Never wait for a slot: always draw on.';
-      if (guide.W === INPUTS.W.max) return 'Always wait for a slot: a full box is 91 points.';
-      return `Wait for a slot once the box is down to ${guide.W} points or fewer.`;
-    });
+    const allWait = computed(() => points.value && points.value[points.value.length - 1]);
+    // The suggested W, for the text: a W until the predictions are in.
+    const wText = computed(() => (picks.value ? String(picks.value.pick.W) : 'W'));
     // A number typed in is taken when it's entered, put in range and on its step; anything else puts
     // back what was there.
     function setInput(key, e) {
@@ -344,44 +349,40 @@ createApp({
       el.closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' });
       el.focus({ preventScroll: true });
     }
-    // A table of every 4th W from 16, with the two good choices and the W in use.
+    // A table of every 4th W from 16, with the most gold, the aim's W and always waiting.
     const tableRows = computed(() => {
       const p = points.value;
       if (!p) return [];
-      const ws = new Set([guide.W, INPUTS.W.max]);
-      for (let W = ROUGH_BELOW; W < INPUTS.W.max; W += 4) ws.add(W);
-      if (picks.value) { ws.add(picks.value.most.W); if (picks.value.target) ws.add(picks.value.target.W); }
+      const last = p.length - 1;
+      const ws = new Set([last]);
+      for (let W = ROUGH_BELOW; W < last; W += 4) ws.add(W);
+      if (picks.value) { ws.add(picks.value.most.W); ws.add(picks.value.pick.W); }
       return [...ws].sort((a, b) => a - b).map((W) => p[W]);
     });
 
-    // The chart follows its box's width. Pointing at it shows that W's numbers above it; tapping or
-    // dragging across it sets W.
+    // The chart follows its box's width and marks the suggested W. Pointing at it, or touching and
+    // dragging across it, shows that W's numbers above it instead.
     const chartBox = ref(null);
     const chartWidth = ref(0);
     const hoverW = ref(null);
     const layout = computed(() => (points.value && chartWidth.value > 0
       ? chartLayout(points.value, { width: chartWidth.value, target: guide.target, windowHours: table.value.windowHours })
       : null));
-    const shown = computed(() => points.value && points.value[hoverW.value ?? guide.W]);
+    const shown = computed(() => points.value && picks.value && points.value[hoverW.value ?? picks.value.pick.W]);
     const chartLabel = computed(() => {
       const c = picks.value;
-      return c ? `Gold a day and hours of drawing a day for each W. The most gold, ${fixed(c.most.gold)} a day, is at W ${c.most.W}; drawing falls as W rises.` : '';
+      return c ? `Gold a day and hours of drawing a day for each W. The most gold, ${fixed(c.most.gold)} a day, is at W ${c.most.W}; drawing falls as W rises. The line marks W ${c.pick.W}.` : '';
     });
-    let dragging = false;
     const wFrom = (e) => layout.value.wAt(e.clientX - e.currentTarget.getBoundingClientRect().left);
     function chartDown(e) {
       if (!layout.value || e.button > 0) return;
-      dragging = true;
       if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
-      guide.W = hoverW.value = wFrom(e);
+      hoverW.value = wFrom(e);
     }
     function chartMove(e) {
-      if (!layout.value) return;
-      hoverW.value = wFrom(e);
-      if (dragging) guide.W = hoverW.value;
+      if (layout.value) hoverW.value = wFrom(e);
     }
-    function chartUp() { dragging = false; }
-    function chartLeave() { dragging = false; hoverW.value = null; }
+    function chartLeave() { hoverW.value = null; }
 
     onMounted(() => {
       window.addEventListener('popstate', () => { closeMenu(false); view.value = viewOf(); });
@@ -405,8 +406,8 @@ createApp({
 
     return {
       view, go, logTitle, guideTitle, menuOpen, menuPanel, menuClose, openMenu, closeMenu, trapTab,
-      guide, INPUTS, ROUGH_BELOW, tableError, points, at, picks, wHint, setInput, firstInput, toCalc, tableRows,
-      chartBox, hoverW, layout, shown, chartLabel, chartDown, chartMove, chartUp, chartLeave,
+      guide, INPUTS, ROUGH_BELOW, tableError, points, picks, allWait, wText, setInput, firstInput, toCalc, tableRows,
+      chartBox, hoverW, layout, shown, chartLabel, chartDown, chartMove, chartLeave,
       fixed, hoursText, minutesText, secondsText,
       state, prefs, ta, scroller, known, cur, tracker, formatted, lines, pips, notes, cycleLabel, drawsMade, goldText, picksText, range,
       fromInput, fromBad, applyFrom, startInput, applyStart, pickStart, startNote, altKeys, add, undo, onInput,

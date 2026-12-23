@@ -106,7 +106,7 @@ export function savePrefs(p) {
   try { localStorage.setItem(PREFS_KEY, JSON.stringify(pickPrefs(p))); return true; } catch (e) { return false; }
 }
 
-// The strategy guide's inputs (draw time, cooldown, W and the gold a day aimed for), for this browser
+// The strategy guide's inputs (draw time, cooldown, slots and the gold a day aimed for), for this browser
 // only. See INPUTS in guide.js.
 export function loadGuide() {
   try { return cleanInputs(JSON.parse(localStorage.getItem(GUIDE_KEY))); } catch (e) { return cleanInputs(null); }

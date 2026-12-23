@@ -207,14 +207,15 @@ describe('browser storage', () => {
   test('keeps the guide’s inputs, each in range', () => {
     const store = new Map();
     globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
-    assert.deepEqual(loadGuide(), { drawSeconds: 90, cooldownMinutes: 96, W: 62, target: 1.5 });
-    assert.equal(saveGuide({ drawSeconds: 75, cooldownMinutes: 105, W: 40, target: 2, extra: 1 }), true);
-    assert.deepEqual(loadGuide(), { drawSeconds: 75, cooldownMinutes: 105, W: 40, target: 2 });
+    assert.deepEqual(loadGuide(), { drawSeconds: 90, cooldownMinutes: 96, slots: 6, target: 1.5 });
+    assert.equal(saveGuide({ drawSeconds: 75, cooldownMinutes: 105, slots: 8, target: 2, extra: 1 }), true);
+    assert.deepEqual(loadGuide(), { drawSeconds: 75, cooldownMinutes: 105, slots: 8, target: 2 });
     assert.deepEqual(loadLog(), { seq: '', start: null, first: 0, from: 1, updatedAt: 0 });
+    // Saved before the guide took slots and stopped asking for W.
     store.set('draw-log:guide:v1', '{"drawSeconds":500,"cooldownMinutes":"x","W":40.4}');
-    assert.deepEqual(loadGuide(), { drawSeconds: 180, cooldownMinutes: 96, W: 40, target: 1.5 });
+    assert.deepEqual(loadGuide(), { drawSeconds: 180, cooldownMinutes: 96, slots: 6, target: 1.5 });
     store.set('draw-log:guide:v1', 'not json');
-    assert.deepEqual(loadGuide(), { drawSeconds: 90, cooldownMinutes: 96, W: 62, target: 1.5 });
+    assert.deepEqual(loadGuide(), { drawSeconds: 90, cooldownMinutes: 96, slots: 6, target: 1.5 });
   });
 
   test('without storage, saving reports failure and loading starts empty', () => {

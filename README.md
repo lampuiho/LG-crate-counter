@@ -50,17 +50,19 @@ button goes between them too). On a phone the menu button sits before the page's
 1000px wide, where there's room beside the page, it sits in the window's corner instead.
 
 The guide explains the announcing strategy in plain words, without the maths, and predicts what it gets you a
-day: set your draw time, your blue cooldown, your W and the gold a day you're aiming for, and it shows gold a
-day, drawing time, draws a day and draws per gold, the W for the most gold and the W that reaches your aim with
-the least drawing (with a button to use either). A chart shows gold a day and hours of drawing for every W; tap
-or drag across it to set W. The inputs are kept in this browser only, not in the log or on Drive. Keys don't log
-draws while the guide is showing.
+day: set your draw time, your blue cooldown, your number of slots (4 to 8) and the gold a day you're aiming for,
+and it suggests a W: the one that reaches your aim with the least drawing, or the one for the most gold if your
+aim is out of reach. It shows that W's gold a day, drawing time, draws a day and draws per gold, and the W for
+the most gold. W isn't an input: a chart shows gold a day and hours of drawing for every W, with the suggestion
+marked (point at it, or touch and drag, to see any W), so you can choose your own. The inputs are kept in this
+browser only, not in the log or on Drive. Keys don't log draws while the guide is showing.
 
 The predictions come from the model in `js/model.js` ([docs/model.md](docs/model.md)), worked out ahead by
-`node sim/guide-table.js` into `js/model-table.js` for every W, draw times from 45 seconds to 3 minutes every
-15 seconds, and every whole minute of cooldown from 1 h 30 min to 2 h. The page loads that table (about 180 KB,
-21 KB compressed) the first time the guide opens and interpolates between its draw times, so it answers at
-once. Re-run the script if the model or the game's rules change.
+`node sim/guide-table.js` into one table for each number of slots, `js/model-tables/slots-4.js` to `slots-8.js`,
+each for every W, draw times from 45 seconds to 3 minutes every 15 seconds, and every whole minute of cooldown
+from 1 h 30 min to 2 h. The page loads the one for your slots (about 180 KB, 21 KB compressed) when the guide
+needs it and interpolates between its draw times, so it answers at once. Re-run the script if the model or the
+game's rules change.
 
 ## Files
 
@@ -83,8 +85,8 @@ once. Re-run the script if the model or the game's rules change.
 | `PRIVACY.md`, `TERMS.md` | The privacy policy and terms of service, linked from the menu and from Google's sign-in screen |
 | `brand/` | The logo: `logo.svg`, and `logo-120.png` for Google's sign-in screen. Not part of the site |
 | `js/model.js` | A model of the announcing strategy for any draw time and cooldown (`docs/model.md`). Pure functions; the page uses it through the table below |
-| `js/model-table.js` | The model's results for a grid of players and every W, made by `sim/guide-table.js`. Don't edit it by hand |
-| `js/guide.js` | The strategy guide's predictions from that table, its inputs and its chart's layout. Pure functions |
+| `js/model-tables/` | The model's results for a grid of players and every W, one file for each number of slots, made by `sim/guide-table.js`. Don't edit them by hand |
+| `js/guide.js` | The strategy guide's predictions from those tables, its inputs and its chart's layout. Pure functions |
 | `test/` | Unit tests for the pure modules (`draws`, `tracker`, `render`, `store`, `model`, `guide`, `sim/start-odds`) and the pings' timing (`sound`) |
 | `docs/` | How the page works, the strategy, the model and the simulations, in Markdown |
 | `sim/` | The simulations behind the strategy. Node scripts, not part of the site (see `docs/simulations.md`) |

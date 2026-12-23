@@ -22,4 +22,4 @@ How the draw log works, the strategy behind it, and the simulations that back th
   the box is down to W points (blue 1, turquoise 2, purple 3, gold 6). W ≈ 62 gives about 1.5 gold a day
   for 3.7 hours of drawing; W ≈ 32 gives the most, about 1.9 a day for 8–9 hours. Those figures are for
   1.5 minutes a draw and a 1.6-hour cooldown; the model gives them for any other player, and the page's
-  **Strategy guide** (from the menu at the top left) shows them for your own draw time and cooldown.
+  **Strategy guide** (from the menu at the top left) shows them for your own draw time, cooldown and slots.

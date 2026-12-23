@@ -1,22 +1,47 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { INPUTS, ROUGH_BELOW, limits, predict, choose, chartLayout, cleanInput, cleanInputs, hoursText, minutesText, secondsText } from '../js/guide.js';
-import { TABLE } from '../js/model-table.js';
 import { model, FULL_POINTS } from '../js/model.js';
 
-const close = (a, b, rel, msg) => assert.ok(Math.abs(a - b) <= rel * Math.abs(b), `${msg}: ${a} vs ${b}`);
-const player = (drawSeconds, cooldownMinutes) => ({ drawMinutes: drawSeconds / 60, cooldownHours: cooldownMinutes / 60 });
+// One table for each number of slots the guide takes, as the page loads them.
+const TABLES = {};
+for (let k = INPUTS.slots.min; k <= INPUTS.slots.max; k++) TABLES[k] = (await import(`../js/model-tables/slots-${k}.js`)).TABLE;
+const TABLE = TABLES[6];
 
-describe('the table', () => {
-  test('covers the inputs’ ranges, every W, and every whole minute of cooldown', () => {
-    const l = limits(TABLE);
-    assert.deepEqual(l.drawSeconds, [INPUTS.drawSeconds.min, INPUTS.drawSeconds.max]);
-    assert.deepEqual(l.cooldownMinutes, [INPUTS.cooldownMinutes.min, INPUTS.cooldownMinutes.max]);
-    assert.equal(TABLE.maxW, FULL_POINTS);
-    assert.equal(INPUTS.W.max, FULL_POINTS);
-    assert.equal(TABLE.cooldownMinutes.length, INPUTS.cooldownMinutes.max - INPUTS.cooldownMinutes.min + 1);
-    assert.equal(TABLE.data.length, TABLE.drawSeconds.length * TABLE.cooldownMinutes.length);
-    for (const row of TABLE.data) assert.equal(row.length, TABLE.fields.length * (TABLE.maxW + 1));
+const close = (a, b, rel, msg) => assert.ok(Math.abs(a - b) <= rel * Math.abs(b), `${msg}: ${a} vs ${b}`);
+const player = (drawSeconds, cooldownMinutes, slots = 6) => ({ drawMinutes: drawSeconds / 60, cooldownHours: cooldownMinutes / 60, slots });
+
+describe('the tables', () => {
+  test('one for each number of slots, each covering the inputs’ ranges, every W, and every whole minute of cooldown', () => {
+    for (const [k, t] of Object.entries(TABLES)) {
+      assert.equal(t.slots, Number(k));
+      const l = limits(t);
+      assert.deepEqual(l.drawSeconds, [INPUTS.drawSeconds.min, INPUTS.drawSeconds.max]);
+      assert.deepEqual(l.cooldownMinutes, [INPUTS.cooldownMinutes.min, INPUTS.cooldownMinutes.max]);
+      assert.equal(t.maxW, FULL_POINTS);
+      assert.equal(t.cooldownMinutes.length, INPUTS.cooldownMinutes.max - INPUTS.cooldownMinutes.min + 1);
+      assert.equal(t.data.length, t.drawSeconds.length * t.cooldownMinutes.length);
+      for (const row of t.data) assert.equal(row.length, t.fields.length * (t.maxW + 1));
+    }
+  });
+
+  test('give the model’s results for their number of slots', () => {
+    for (const [k, s, m, W] of [[4, 60, 95, 40], [8, 150, 115, 62]]) {
+      const p = predict(TABLES[k], { drawSeconds: s, cooldownMinutes: m })[W];
+      const r = model({ ...player(s, m, k), W });
+      assert.ok(Math.abs(p.gold - r.gold) <= 0.0005, `gold with ${k} slots at ${s} s, ${m} min, W ${W}: ${p.gold} vs ${r.gold}`);
+      assert.ok(Math.abs(p.draws - r.draws) <= 0.5, `draws with ${k} slots at ${s} s, ${m} min, W ${W}: ${p.draws} vs ${r.draws}`);
+    }
+  });
+
+  test('more slots, more gold', () => {
+    for (const W of [32, 62, FULL_POINTS]) {
+      for (let k = INPUTS.slots.min; k < INPUTS.slots.max; k++) {
+        const a = predict(TABLES[k], { drawSeconds: 90, cooldownMinutes: 96 })[W];
+        const b = predict(TABLES[k + 1], { drawSeconds: 90, cooldownMinutes: 96 })[W];
+        assert.ok(b.gold > a.gold, `W ${W}: ${k + 1} slots give ${b.gold}, ${k} give ${a.gold}`);
+      }
+    }
   });
 });
 
@@ -63,6 +88,7 @@ describe('choose', () => {
 
   test('finds the most gold, and the largest W that still reaches the aim', () => {
     const c = choose(points, 1.5);
+    assert.equal(c.pick, c.target);
     for (const p of points) if (p.W >= 8) assert.ok(p.gold <= c.most.gold);
     assert.ok(c.most.W >= 28 && c.most.W <= 38, `most at ${c.most.W}`);
     assert.ok(c.target.W >= 58 && c.target.W <= 66, `1.5 a day at ${c.target.W}`);
@@ -70,9 +96,11 @@ describe('choose', () => {
     assert.ok(points[c.target.W + 1].gold < 1.5);
   });
 
-  test('an aim always waiting reaches is reached at W 91, and one out of reach gives null', () => {
+  test('an aim always waiting reaches is reached at W 91, and one out of reach gives null, and suggests the most gold', () => {
     assert.equal(choose(points, 0.5).target.W, FULL_POINTS);
-    assert.equal(choose(points, 3).target, null);
+    const c = choose(points, 3);
+    assert.equal(c.target, null);
+    assert.equal(c.pick, c.most);
   });
 });
 
@@ -81,15 +109,21 @@ describe('inputs', () => {
     assert.equal(cleanInput('drawSeconds', '200'), 180);
     assert.equal(cleanInput('drawSeconds', 30), 45);
     assert.equal(cleanInput('cooldownMinutes', 100.4), 100);
-    assert.equal(cleanInput('W', -3), 0);
+    assert.equal(cleanInput('slots', 9), 8);
+    assert.equal(cleanInput('slots', 3.6), 4);
+    assert.equal(cleanInput('slots', 6.6), 7);
     assert.equal(cleanInput('target', 1.55), 1.6);
     assert.equal(cleanInput('target', 2.3), 2.3);
   });
 
   test('anything else gives the fallback, or the starting value', () => {
-    assert.equal(cleanInput('W', '', 40), 40);
-    assert.equal(cleanInput('W', 'abc'), 62);
-    assert.deepEqual(cleanInputs(null), { drawSeconds: 90, cooldownMinutes: 96, W: 62, target: 1.5 });
+    assert.equal(cleanInput('slots', '', 5), 5);
+    assert.equal(cleanInput('slots', 'abc'), 6);
+    assert.deepEqual(cleanInputs(null), { drawSeconds: 90, cooldownMinutes: 96, slots: 6, target: 1.5 });
+  });
+
+  test('a W saved before the guide stopped asking for one is dropped', () => {
+    assert.deepEqual(cleanInputs({ drawSeconds: 75, cooldownMinutes: 105, W: 40, target: 2 }), { drawSeconds: 75, cooldownMinutes: 105, slots: 6, target: 2 });
   });
 });
 

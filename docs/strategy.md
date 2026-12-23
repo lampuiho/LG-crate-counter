@@ -4,7 +4,7 @@ For the current rules in [game-model.md](game-model.md): 6 slots, cooldowns of 1
 for blue / turquoise / purple / gold, 1.5 minutes per draw, announcing only inside a 14-hour window, and
 waiting free. Draw time and cooldown differ from player to player; [model.md](model.md) gives the best W
 for other values (from about 22 to 42 for the most gold), and the page's **Strategy guide** (from the menu at
-the top left) works it out for your own, with this page's advice in plain words. The goal is the most gold for the least drawing time. It assumes you know where the cycle
+the top left) works it out for your own, and your number of slots, with this page's advice in plain words. The goal is the most gold for the least drawing time. It assumes you know where the cycle
 starts, so you know exactly what is in the box.
 
 ## The rule
