@@ -6,6 +6,10 @@
 //   only Drive changed       -> take Drive's copy
 //   only this device changed -> upload this copy
 //   both changed             -> ask the user which to keep (unless they hold the same log)
+//
+// Drive stays connected until IDLE_MS after the last tap, click or key press on the page. Google's
+// token lasts an hour from sign-in, so once it would run out before then, the next click or key
+// press asks Google for a new one (see active()).
 import * as drive from './drive.js';
 import { sanitize, pickLog, sameLog } from './store.js';
 
@@ -13,6 +17,8 @@ const SESSION_KEY = 'draw-log:drive:v1';
 const POLL_MS = 30_000;      // look for changes from other devices this often while visible
 const PUSH_DELAY_MS = 1_000; // wait this long after an edit before uploading
 const EXPIRY_MARGIN_MS = 60_000;
+const IDLE_MS = 30 * 60_000; // disconnect this long after the page was last used
+const RENEW_RETRY_MS = 2 * 60_000; // after asking Google for a new token, wait this long to ask again
 
 function readSession() {
   try {
@@ -40,22 +46,26 @@ function parse(text) {
 
 // status: a reactive object this fills in for the page:
 //   enabled  - Drive sync is set up for this site (config.js has a client ID)
+//   idleMinutes - how long after the page was last used Drive disconnects
 //   mode     - off | connecting | syncing | synced | expired | offline | error | conflict
 //   lastSync - time of the last successful sync
 //   notice   - a message to show, such as why sign-in failed
 //   conflict - { drive, here }: the two logs' draw counts and save times, while mode is conflict
 // getLog() returns this browser's log; setLog(log) replaces it without counting as an edit.
 export function createDriveSync({ status, getLog, setLog }) {
-  // Persisted per browser: { token, expiresAt, email, fileId, base }. null when disconnected.
+  // Persisted per browser: { token, expiresAt, activeAt, email, fileId, base }, where activeAt is
+  // when the page was last used. null when disconnected.
   let session = drive.enabled ? readSession() : null;
   let seen = null;        // the Drive file's modifiedTime when this page last read or wrote it
   let theirs = null;      // Drive's copy while a conflict waits for the user
   let running = null;
   let again = false;
   let pushTimer = 0;
+  let renewedAt = 0;      // when this page last asked Google for a new token
 
   Object.assign(status, {
     enabled: drive.enabled,
+    idleMinutes: IDLE_MS / 60_000,
     mode: 'off',
     lastSync: 0,
     notice: '',
@@ -63,7 +73,10 @@ export function createDriveSync({ status, getLog, setLog }) {
   });
 
   const save = () => writeSession(session);
-  const tokenOk = () => Boolean(session?.token) && session.expiresAt - EXPIRY_MARGIN_MS > Date.now();
+  // Connected: the token still works and the page was used in the last IDLE_MS.
+  const alive = (now = Date.now()) => Boolean(session?.token)
+    && session.expiresAt - EXPIRY_MARGIN_MS > now
+    && session.activeAt + IDLE_MS > now;
 
   // Runs one sync at a time; a request while one runs makes it go round again.
   function sync(manual = false) {
@@ -82,7 +95,7 @@ export function createDriveSync({ status, getLog, setLog }) {
   async function syncOnce(manual) {
     const s = session;
     if (!s || status.mode === 'conflict') return;
-    if (!tokenOk()) { status.mode = 'expired'; return; }
+    if (!alive()) { status.mode = 'expired'; return; }
     const token = s.token;
     // True once the user disconnected or signed in again while this sync was waiting on Google.
     const stale = () => session !== s || s.token !== token;
@@ -194,7 +207,7 @@ export function createDriveSync({ status, getLog, setLog }) {
           theirs = null;
           status.conflict = null;
         }
-        Object.assign(session, { token, expiresAt, email: email || session.email || '' });
+        Object.assign(session, { token, expiresAt, activeAt: Date.now(), email: email || session.email || '' });
         save();
         status.mode = 'connecting';
         sync();
@@ -205,6 +218,36 @@ export function createDriveSync({ status, getLog, setLog }) {
         status.notice = message;
       },
     });
+  }
+
+  // A tap, click or key press: Drive stays connected for IDLE_MS more. If the token would run
+  // out before then, a click or key (renew) asks Google for a new one, as the browser only lets
+  // Google's window open just after one. A press on a touch screen doesn't count until the finger
+  // lifts and the click follows.
+  function active(renew) {
+    const now = Date.now();
+    if (!alive(now)) return; // disconnected already: only Reconnect brings it back
+    session.activeAt = now;
+    save();
+    if (renew && session.expiresAt - EXPIRY_MARGIN_MS < now + IDLE_MS && now - renewedAt > RENEW_RETRY_MS
+      && (navigator.userActivation?.isActive ?? true)) renewToken();
+  }
+
+  // Google's window opens for a moment and closes by itself, without asking anything: it gives a
+  // new token while the user is still signed in to Google. If it doesn't, the old token keeps
+  // working until it runs out, and a click or key press after RENEW_RETRY_MS tries again.
+  function renewToken() {
+    const s = session;
+    renewedAt = Date.now();
+    drive.signIn(s.email, {
+      onToken: ({ token, expiresAt }) => {
+        if (session !== s) return; // disconnected meanwhile
+        Object.assign(s, { token, expiresAt });
+        save();
+        sync(); // runs again a sync the new token interrupted, or picks up after a token that ran out
+      },
+      onError: () => {},
+    }, { silent: true });
   }
 
   // Stop syncing in this browser. The Drive file and this browser's log both stay.
@@ -234,7 +277,7 @@ export function createDriveSync({ status, getLog, setLog }) {
   // Call after every edit.
   function edited() {
     if (!session) return;
-    if (!tokenOk()) { if (status.mode !== 'conflict') status.mode = 'expired'; return; }
+    if (!alive()) { if (status.mode !== 'conflict') status.mode = 'expired'; return; }
     clearTimeout(pushTimer);
     pushTimer = setTimeout(() => { pushTimer = 0; sync(); }, PUSH_DELAY_MS);
   }
@@ -251,14 +294,23 @@ export function createDriveSync({ status, getLog, setLog }) {
   if (drive.enabled) {
     drive.loadSignIn().catch(() => {}); // ready before the first click, so the pop-up isn't blocked
     if (session) {
-      if (tokenOk()) { status.mode = 'connecting'; sync(); } else status.mode = 'expired';
+      session.activeAt ??= Date.now(); // a session saved before the page noted when it was used
+      if (alive()) { status.mode = 'connecting'; sync(); } else status.mode = 'expired';
     }
+    // Also notices, within POLL_MS, that Drive disconnected for lack of use.
     const poll = () => { if (session && !document.hidden && status.mode !== 'expired') sync(); };
     setInterval(poll, POLL_MS);
     window.addEventListener('online', poll);
     window.addEventListener('focus', poll);
     document.addEventListener('visibilitychange', () => (document.hidden ? flush() : poll()));
     window.addEventListener('pagehide', flush);
+    // A click reaches the window after the page's own handlers, so Disconnect or Reconnect comes
+    // first. A key asks for a new token as it comes up, so Google's window doesn't take the
+    // key's release from a button it presses.
+    window.addEventListener('pointerdown', () => active(false));
+    window.addEventListener('keydown', () => active(false));
+    window.addEventListener('click', () => active(true));
+    window.addEventListener('keyup', () => active(true));
   }
 
   return { connect, disconnect, resolve, edited, syncNow: () => sync(true) };

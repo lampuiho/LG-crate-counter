@@ -184,9 +184,12 @@ browser to sign in. That's how Google's browser sign-in works: the ID only works
   The page can only see files it created, nothing else in the Drive.
 - Every draw is saved in the browser first, then uploaded to Drive about a second later.
   Other devices pick up changes within 30 seconds, or straight away when you switch back to their tab.
-- Google sign-in for a site with no server lasts about an hour and can't be renewed without a click.
-  After that the header shows **Reconnect Drive**; draws keep saving in the browser meanwhile and
-  go up to Drive when you reconnect.
+- Drive stays connected until 30 minutes after you last tap, click or press a key on the page (`IDLE_MS` in
+  `js/sync.js`). Google sign-in for a site with no server lasts an hour, and a new one needs Google's window,
+  which the browser only opens just after a click or key press. So while you use the page, a click or key
+  press about every half hour gets a new sign-in: Google's window opens for a moment and closes by itself,
+  without asking anything. After 30 minutes without use, or if you've signed out of Google, the header shows
+  **Reconnect Drive**; draws keep saving in the browser meanwhile and go up to Drive when you reconnect.
 - If this device and Drive have both changed since they last matched (for example, two devices used offline),
   the page asks which log to keep rather than overwriting either.
 - **Disconnect** only forgets the sign-in on that device. To remove the page's access to your Drive

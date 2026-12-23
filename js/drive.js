@@ -1,8 +1,9 @@
 // Google sign-in and the few Google Drive calls the sync needs. No framework.
 //
 // Sign-in uses Google Identity Services' token flow, the only one that works on a static site
-// with no server: it gives an access token that lasts about an hour and can't be renewed
-// without the user clicking something (Google opens a pop-up).
+// with no server: it gives an access token that lasts about an hour. A new one needs Google's
+// pop-up, which the browser only opens just after a click or key press. sync.js asks for one
+// silently while the page is in use.
 //
 // The drive.file scope lets this site see only the files it created, nothing else in the Drive.
 import { GOOGLE_CLIENT_ID, DRIVE_FILE_NAME } from './config.js';
@@ -53,7 +54,9 @@ let handlers = null; // { onToken, onError } for the sign-in in progress
 // Opens Google's sign-in pop-up. Call it straight from a click, or the browser may block the
 // pop-up. onToken({ token, expiresAt }) can still arrive after onError('') for a closed pop-up,
 // because Google sometimes reports the pop-up closed while it is still finishing.
-export function signIn(loginHint, { onToken, onError }) {
+// silent: Google shows nothing and the pop-up closes by itself, with a token if the user is still
+// signed in to Google and has already allowed Drive, or an error if not.
+export function signIn(loginHint, { onToken, onError }, { silent = false } = {}) {
   handlers = { onToken, onError };
   const start = () => {
     const oauth = window.google.accounts.oauth2;
@@ -77,7 +80,7 @@ export function signIn(loginHint, { onToken, onError }) {
         else handlers.onError('Google sign-in failed. Try again.');
       },
     });
-    tokenClient.requestAccessToken({ prompt: '', login_hint: loginHint || undefined });
+    tokenClient.requestAccessToken({ prompt: silent ? 'none' : '', login_hint: loginHint || undefined });
   };
   if (window.google?.accounts?.oauth2) start();
   else loadSignIn().then(start, (e) => onError(e.message));

@@ -2,7 +2,7 @@
 
 **Draw log** · <https://lampuiho.github.io/LG-crate-counter/>
 
-Last updated: 21 December 2026
+Last updated: 23 December 2026
 
 Draw log is a free web page for logging crate draws. One person made it: the GitHub user
 [lampuiho](https://github.com/lampuiho), called "I" below. The page has no server. Everything it does
@@ -33,8 +33,10 @@ With that permission the page:
   account, whose Drive has its own log file.
 
 While Drive is connected, the page also keeps these in your browser: Google's access token (which stops
-working after about an hour), your email address, the ID of the `Draw log.json` file, and the time of
-the last version both sides agreed on. **Disconnect** removes them from that browser.
+working after about an hour, so the page gets a new one from Google while you use it), your email address,
+the ID of the `Draw log.json` file, the time of the last version both sides agreed on, and when you last
+used the page, so that Drive disconnects after 30 minutes without use. **Disconnect** removes them from
+that browser.
 
 All of this goes directly between your browser and Google. It doesn't pass through any server of mine,
 and I can't see it.
