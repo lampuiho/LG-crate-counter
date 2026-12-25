@@ -130,6 +130,26 @@ h1[tabindex]:focus { outline: none; }
 .menu-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .status { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 2px 10px; text-align: right; }
 .sync { font-size: 12.5px; color: var(--muted); }
+/* The info icon after the status, and the text it opens. The text floats over the page, so it never
+   moves anything, and the icon's tap area reaches past the icon. */
+.tip { position: relative; display: inline-block; vertical-align: -3px; }
+.tip-btn { position: relative; display: block; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; touch-action: manipulation; }
+.tip-btn::before { content: ""; position: absolute; inset: -12px; }
+.tip-btn:hover { color: var(--ink); }
+.tip-btn svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.tip-text {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 4;
+  width: max-content;
+  max-width: 240px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--surface);
+  text-align: left;
+}
 .link {
   padding: 0;
   border: 0;
@@ -506,7 +526,8 @@ h1[tabindex]:focus { outline: none; }
 .table-view thead th { font-weight: 500; color: var(--muted); }
 .table-view tr.cur { background: var(--cand-bg); }
 
-/* Google Drive sync: one button until it's connected, then a line of status and its buttons */
+/* Google Drive sync: one button until it's connected, then its buttons, under a line of
+   text when something needs saying */
 .drive { display: grid; gap: 10px; scroll-margin-top: 16px; }
 .drive p { margin: 0; font-size: 13.5px; color: var(--muted); max-width: 60ch; }
 .drive p.bad { color: var(--err); }

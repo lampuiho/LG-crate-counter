@@ -104,11 +104,9 @@ createApp({
     });
 
     const driveText = computed(() => {
-      // Not connected, the button says it all. The time of the last sync is in the header.
+      // Only for when something needs saying: a line here can make the page scroll. While all is
+      // well the header has the status, and the file's name behind its info icon.
       switch (drive.mode) {
-        case 'connecting': return 'Connecting to Google Drive…';
-        case 'syncing':
-        case 'synced': return `Saved as “${DRIVE_FILE_NAME}” in your Google Drive.`;
         case 'expired': return `Drive disconnects after ${drive.idleMinutes} minutes with no changes to sync, or when Google signs you out. `
           + 'Newer draws are saved in this browser until you reconnect.';
         case 'offline': return 'Can’t reach Google Drive. Draws are saved in this browser and go to Drive when it’s back.';
@@ -121,6 +119,14 @@ createApp({
       }
       return '';
     });
+
+    // The file's name, shown by the info icon after the status. The icon stays while saving, so it
+    // doesn't blink with every draw. A tap elsewhere or Escape closes it.
+    const fileTip = computed(() => (drive.mode === 'synced' || drive.mode === 'syncing'
+      ? `Saved as “${DRIVE_FILE_NAME}” in your Google Drive.` : ''));
+    const tipOpen = ref(false);
+    const tipBox = ref(null);
+    watch(fileTip, (v) => { if (!v) tipOpen.value = false; });
 
     // ---- Log settings ----
 
@@ -390,10 +396,14 @@ createApp({
       if (window.ResizeObserver) {
         new ResizeObserver(([entry]) => { chartWidth.value = Math.floor(entry.contentRect.width); }).observe(chartBox.value);
       }
+      window.addEventListener('pointerdown', (e) => {
+        if (tipOpen.value && !(tipBox.value && tipBox.value.contains(e.target))) tipOpen.value = false;
+      });
       window.addEventListener('keydown', (e) => {
         // While the menu or the help is open, keys don't log draws behind it; Escape closes it.
         if (menuOpen.value) { if (e.key === 'Escape') closeMenu(); return; }
         if (helpOpen.value) { if (e.key === 'Escape') closeHelp(); return; }
+        if (e.key === 'Escape') tipOpen.value = false;
         // Nor on the guide.
         if (view.value !== 'log') return;
         if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -414,7 +424,7 @@ createApp({
       fromInput, fromBad, applyFrom, startInput, applyStart, pickStart, startNote, altKeys, add, undo, onInput,
       KEEP_CYCLES, keepAt, keepLastCycles,
       helpOpen, helpTab, helpClose, openHelp, closeHelp,
-      drive, syncText, driveText,
+      drive, syncText, driveText, fileTip, tipOpen, tipBox,
       driveConnect: sync.connect,
       driveDisconnect: sync.disconnect,
       driveSyncNow: sync.syncNow,

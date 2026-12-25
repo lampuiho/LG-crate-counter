@@ -22,7 +22,14 @@
         <h1 ref="logTitle" tabindex="-1">Draw log</h1>
       </div>
       <div class="status">
-        <span class="sync">{{ syncText }}</span>
+        <span class="sync">{{ syncText }}
+          <span v-if="fileTip" ref="tipBox" class="tip">
+            <button class="tip-btn" @click="tipOpen = !tipOpen" :aria-expanded="String(tipOpen)" aria-label="Where the log is saved">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></svg>
+            </button>
+            <span role="status"><span v-if="tipOpen" class="tip-text">{{ fileTip }}</span></span>
+          </span>
+        </span>
         <button v-if="drive.mode === 'expired'" class="link" @click="driveConnect">Reconnect Drive</button>
         <a v-else-if="drive.mode === 'conflict' || drive.mode === 'error'" class="link" href="#drive">Details</a>
       </div>
@@ -89,7 +96,7 @@
     <section v-if="drive.enabled" id="drive" class="drive" aria-live="polite">
       <button v-if="drive.mode === 'off'" class="btn primary wide" @click="driveConnect">Connect and save progress on Google Drive</button>
       <template v-else>
-        <p>{{ driveText }}</p>
+        <p v-if="driveText">{{ driveText }}</p>
         <div class="drive-actions">
           <template v-if="drive.mode === 'conflict'">
             <button class="btn" @click="driveResolve('drive')">Use Drive’s log</button>
